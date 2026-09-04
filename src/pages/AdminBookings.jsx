@@ -10,34 +10,25 @@ function AdminBookings() {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
+        async function loadBookings() {
+            try {
+                const data =
+                    await bookingApi.getAllBookings();
+
+                setBookings(data);
+            } catch (error) {
+                console.error(error);
+                alert(
+                    error.response?.data ||
+                    "Unable to load bookings"
+                );
+            } finally {
+                setLoading(false);
+            }
+        }
 
         loadBookings();
-
     }, []);
-
-    async function loadBookings() {
-
-        try {
-
-            const data =
-                await bookingApi.getAllBookings();
-
-            setBookings(data);
-
-        } catch (error) {
-
-            console.error(error);
-
-            alert(
-                error.response?.data ||
-                "Unable to load bookings"
-            );
-
-        } finally {
-
-            setLoading(false);
-        }
-    }
 
     return (
 

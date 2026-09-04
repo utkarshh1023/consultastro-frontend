@@ -14,34 +14,25 @@ function BookingDetails() {
     const [updating, setUpdating] = useState(false);
 
     useEffect(() => {
+        async function loadBooking() {
+            try {
+                const data =
+                    await bookingApi.getBookingById(id);
+
+                setBooking(data);
+            } catch (error) {
+                console.error(error);
+                alert(
+                    error.response?.data?.message ||
+                    "Unable to load booking"
+                );
+            } finally {
+                setLoading(false);
+            }
+        }
 
         loadBooking();
-
     }, [id]);
-
-    async function loadBooking() {
-
-        try {
-
-            const data =
-                await bookingApi.getBookingById(id);
-
-            setBooking(data);
-
-        } catch (error) {
-
-            console.error(error);
-
-            alert(
-                error.response?.data?.message ||
-                "Unable to load booking"
-            );
-
-        } finally {
-
-            setLoading(false);
-        }
-    }
 
     async function changeStatus(status) {
 
