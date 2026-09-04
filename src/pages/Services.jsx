@@ -1,7 +1,7 @@
 import MainLayout from "../layouts/MainLayout";
 import ServiceCard from "../components/ServiceCard";
 
-import services from "../data/services";
+import services from "../data/Services";
 
 function Services() {
 
