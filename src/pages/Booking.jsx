@@ -1,10 +1,10 @@
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 
 import MainLayout from "../layouts/MainLayout";
-import services from "../data/services";
 import bookingApi from "../api/bookingApi";
+import serviceApi from "../api/serviceApi";
 
 function Booking() {
 
@@ -12,13 +12,23 @@ function Booking() {
     const navigate = useNavigate();
 
     const [loading, setLoading] = useState(false);
+    const [service, setService] = useState(null);
+    const [serviceLoading, setServiceLoading] = useState(true);
+    const [serviceError, setServiceError] = useState("");
 
-    const service = useMemo(() => {
+    useEffect(() => {
+        async function loadService() {
+            try {
+                setService(await serviceApi.getServiceById(id));
+            } catch (requestError) {
+                console.error("Unable to load service:", requestError);
+                setServiceError("Unable to load this consultation service.");
+            } finally {
+                setServiceLoading(false);
+            }
+        }
 
-        return services.find(
-            (item) => item.id === Number(id)
-        );
-
+        loadService();
     }, [id]);
 
     const {
@@ -30,7 +40,7 @@ function Booking() {
 
     async function onSubmit(data) {
 
-        if (!service) {
+        if (!service || serviceError) {
             alert("Service not found");
             return;
         }
@@ -125,7 +135,17 @@ function Booking() {
 
     // Service ID galat hai
 
-    if (!service) {
+    if (serviceLoading) {
+        return (
+            <MainLayout>
+                <div className="text-center py-20">
+                    <p className="text-gray-600">Loading service...</p>
+                </div>
+            </MainLayout>
+        );
+    }
+
+    if (!service || serviceError) {
 
         return (
 
@@ -134,7 +154,7 @@ function Booking() {
                 <div className="text-center py-20">
 
                     <h1 className="text-4xl font-bold">
-                        Service Not Found
+                        {serviceError || "Service Not Found"}
                     </h1>
 
                 </div>

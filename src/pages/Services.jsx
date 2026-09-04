@@ -1,9 +1,27 @@
 import MainLayout from "../layouts/MainLayout";
 import ServiceCard from "../components/ServiceCard";
-
-import services from "../data/services";
+import serviceApi from "../api/serviceApi";
+import { useEffect, useState } from "react";
 
 function Services() {
+    const [services, setServices] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+
+    useEffect(() => {
+        async function loadServices() {
+            try {
+                setServices(await serviceApi.getAllServices());
+            } catch (requestError) {
+                console.error("Unable to load services:", requestError);
+                setError("Unable to load consultation services.");
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        loadServices();
+    }, []);
 
     return (
 
@@ -21,18 +39,24 @@ function Services() {
                         Choose your consultation service and book instantly.
                     </p>
 
-                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 mt-14">
-
-                        {services.map((service) => (
-
-                            <ServiceCard
-                                key={service.id}
-                                service={service}
-                            />
-
-                        ))}
-
-                    </div>
+                    {loading ? (
+                        <p className="mt-14 text-center text-gray-600">
+                            Loading consultation services...
+                        </p>
+                    ) : error ? (
+                        <p className="mt-14 text-center text-red-600">
+                            {error}
+                        </p>
+                    ) : (
+                        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 mt-14">
+                            {services.map((service) => (
+                                <ServiceCard
+                                    key={service.id}
+                                    service={service}
+                                />
+                            ))}
+                        </div>
+                    )}
 
                 </div>
 
