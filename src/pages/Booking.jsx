@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 
 import MainLayout from "../layouts/MainLayout";
-import services from "../data/services";
+import services from "../data/Services";
 import bookingApi from "../api/bookingApi";
 
 function Booking() {
