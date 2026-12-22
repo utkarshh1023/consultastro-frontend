@@ -22,7 +22,7 @@ function Hero() {
   return (
     <section className="relative isolate min-h-[calc(100dvh-4.5rem)] overflow-hidden bg-[radial-gradient(120%_90%_at_78%_45%,#241a5c_0%,#120f38_38%,#0a0e24_72%)]">
       {hero.backgroundUrl && <img src={hero.backgroundUrl} alt="" className="absolute inset-0 -z-10 size-full object-cover opacity-50" />}
-      {hero.show3d && <div className="absolute inset-0 -z-10 max-lg:bottom-auto max-lg:h-[50dvh]"><Sky mode="orbits" hero date={date} lang={lang} /></div>}
+      {hero.show3d && <div className="absolute inset-0 -z-10 max-lg:bottom-auto max-lg:h-[50dvh] max-lg:[mask-image:linear-gradient(black_62%,transparent)]"><Sky mode="orbits" hero date={date} lang={lang} /></div>}
       <div className="absolute inset-0 -z-10 bg-gradient-to-t from-night via-night/40 to-transparent lg:bg-gradient-to-r lg:from-night/90 lg:via-night/10" />
       <div className="wrap flex min-h-[calc(100dvh-4.5rem)] flex-col justify-center py-10 max-lg:justify-end max-lg:pt-[42dvh]">
         <div className="max-w-[43rem]">
