@@ -1,0 +1,75 @@
+import { useState } from 'react'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { useMutation } from '@tanstack/react-query'
+import { message, post } from '../lib/api'
+import { useApp, useSeo } from '../lib/app'
+import { Button, Input, Loading } from '../ui/kit'
+import { Logo } from '../ui/Layout'
+
+const Shell = ({ title, children }) => <div className="mx-auto w-full max-w-md px-5 py-14"><h1 className="mb-8 !text-4xl">{title}</h1>{children}</div>
+const homeOf = (u) => (u.role === 'SUPER_ADMIN' ? '/admin' : '/dashboard')
+
+export function Login() {
+  const { t, enter, user } = useApp()
+  const go = useNavigate(), from = useLocation().state?.from
+  const [f, setF] = useState({ email: '', password: '', code: '' })
+  useSeo({ title: t('Sign in', 'साइन इन'), noindex: true })
+  const m = useMutation({ mutationFn: () => post('/auth/login', f), onSuccess: (r) => { const u = enter(r); go(from && (u.role === 'SUPER_ADMIN' || !from.startsWith('/admin')) ? from : homeOf(u), { replace: true }) } })
+  const code = m.error?.response?.data?.code, totp = code === 'TOTP_REQUIRED' || code === 'TOTP_INVALID' || f.code
+  if (user === undefined) return <Loading />
+  if (user && m.isIdle) return <Navigate to={homeOf(user)} replace />
+  return (
+    <div className="min-h-dvh"><div className="wrap py-6"><Logo /></div>
+      <Shell title={t('Sign in', 'साइन इन')}>
+        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); m.mutate() }}>
+          <Input label={t('Email', 'ईमेल')} type="email" autoComplete="username" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
+          <Input label={t('Password', 'पासवर्ड')} type="password" autoComplete="current-password" required value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
+          {totp && <Input label={t('6-digit code from your authenticator app', 'ऑथेंटिकेटर ऐप का 6 अंकों का कोड')} inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.replace(/\D/g, '') })} />}
+          {m.isError && code !== 'TOTP_REQUIRED' && <p role="alert" className="text-rose">{message(m.error)}</p>}
+          <Button type="submit" busy={m.isPending} className="w-full">{t('Sign in', 'साइन इन')}</Button>
+        </form>
+        <p className="mt-6 flex justify-between"><Link className="link" to="/register">{t('Create account', 'खाता बनाएँ')}</Link><Link className="link" to="/forgot-password">{t('Forgot password?', 'पासवर्ड भूल गए?')}</Link></p>
+      </Shell></div>
+  )
+}
+
+export function Register() {
+  const { t, enter, user, lang } = useApp()
+  const go = useNavigate()
+  const [f, setF] = useState({ fullName: '', email: '', phone: '', password: '' })
+  useSeo({ title: t('Create account', 'खाता बनाएँ'), noindex: true })
+  const m = useMutation({ mutationFn: () => post('/auth/register', { ...f, language: lang }), onSuccess: (r) => { enter(r); go('/dashboard/birth-details', { replace: true }) } })
+  const fields = m.error?.response?.data?.fields || {}, set = (k) => (e) => setF({ ...f, [k]: e.target.value })
+  if (user && m.isIdle) return <Navigate to={homeOf(user)} replace />
+  return (
+    <Shell title={t('Create your account', 'अपना खाता बनाएँ')}>
+      <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); m.mutate() }}>
+        <Input label={t('Full name', 'पूरा नाम')} required autoComplete="name" maxLength={120} value={f.fullName} onChange={set('fullName')} error={fields.fullName} />
+        <Input label={t('Email', 'ईमेल')} type="email" required autoComplete="email" value={f.email} onChange={set('email')} error={fields.email} />
+        <Input label={t('Phone (optional)', 'फ़ोन (वैकल्पिक)')} type="tel" autoComplete="tel" value={f.phone} onChange={set('phone')} error={fields.phone} />
+        <Input label={t('Password', 'पासवर्ड')} type="password" required minLength={8} autoComplete="new-password" hint={t('At least 8 characters', 'कम से कम 8 अक्षर')} value={f.password} onChange={set('password')} />
+        {m.isError && !Object.keys(fields).length && <p role="alert" className="text-rose">{message(m.error)}</p>}
+        <Button type="submit" busy={m.isPending} className="w-full">{t('Create account', 'खाता बनाएँ')}</Button>
+      </form>
+      <p className="mt-4 text-haze">{t('By creating an account you accept the', 'खाता बनाकर आप स्वीकार करते हैं')} <Link className="link" to="/terms">{t('terms', 'शर्तें')}</Link> {t('and', 'और')} <Link className="link" to="/privacy">{t('privacy policy', 'गोपनीयता नीति')}</Link>.</p>
+      <p className="mt-4">{t('Already have an account?', 'पहले से खाता है?')} <Link className="link" to="/login">{t('Sign in', 'साइन इन')}</Link></p>
+    </Shell>
+  )
+}
+
+export function Forgot() {
+  const { t } = useApp()
+  const [email, setEmail] = useState('')
+  const m = useMutation({ mutationFn: () => post('/auth/forgot-password', { email }) })
+  useSeo({ title: t('Reset password', 'पासवर्ड बदलें'), noindex: true })
+  return <Shell title={t('Reset your password', 'पासवर्ड बदलें')}>{m.isSuccess ? <p className="text-lg">{t('If that email has an account, a reset link is on its way. It works for 30 minutes.', 'यदि इस ईमेल का खाता है तो लिंक भेजा गया है। यह 30 मिनट तक मान्य है।')}</p> : <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); m.mutate() }}><Input label={t('Email', 'ईमेल')} type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />{m.isError && <p role="alert" className="text-rose">{message(m.error)}</p>}<Button type="submit" busy={m.isPending} className="w-full">{t('Send reset link', 'लिंक भेजें')}</Button></form>}</Shell>
+}
+
+export function Reset() {
+  const { t } = useApp()
+  const [token] = useState(() => location.hash.slice(1)) // kept after #, so it never reaches server logs
+  const [password, setPassword] = useState('')
+  const m = useMutation({ mutationFn: () => post('/auth/reset-password', { token, password }) })
+  useSeo({ title: t('New password', 'नया पासवर्ड'), noindex: true })
+  return <Shell title={t('Choose a new password', 'नया पासवर्ड चुनें')}>{m.isSuccess ? <><p className="text-lg">{t('Password changed. All other devices were signed out.', 'पासवर्ड बदल गया। अन्य सभी उपकरण साइन आउट हो गए।')}</p><Button to="/login" className="mt-6">{t('Sign in', 'साइन इन')}</Button></> : <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); m.mutate() }}><Input label={t('New password', 'नया पासवर्ड')} type="password" required minLength={8} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />{m.isError && <p role="alert" className="text-rose">{message(m.error)}</p>}<Button type="submit" busy={m.isPending} disabled={!token || m.isPending} className="w-full">{t('Change password', 'पासवर्ड बदलें')}</Button></form>}</Shell>
+}

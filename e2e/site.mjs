@@ -1,0 +1,168 @@
+// Drives the built site in a real browser against a running backend with an empty database.
+// BASE_URL, OWNER_EMAIL, OWNER_PASSWORD and CHROME_PATH can be set; SHOTS saves screenshots to a folder.
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright-core'
+
+const base = process.env.BASE_URL || 'http://localhost:4173', shots = process.env.SHOTS
+const owner = { email: process.env.OWNER_EMAIL || 'owner@example.com', password: process.env.OWNER_PASSWORD || 'Local-Owner-Test-42' }
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
+const problems = []
+async function open(options) {
+  const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, timezoneId: 'Asia/Kolkata', ...options })).newPage()
+  page.on('pageerror', (e) => problems.push(`${page.url()} ${e.message}`))
+  page.on('console', (m) => m.type() === 'error' && !/status of (4\d\d|503)|ERR_/.test(m.text()) && problems.push(`${page.url()} ${m.text()}`))
+  page.setDefaultTimeout(20000)
+  return page
+}
+const shot = (page, name, full) => shots && page.screenshot({ path: `${shots}/${name}.png`, fullPage: full })
+const step = async (name, fn) => { const t = Date.now(); await fn(); console.log(`ok   ${name} (${Date.now() - t} ms)`) }
+const pickPlace = async (box, text, exact) => { await box.fill(text); await box.page().getByRole('option', { name: exact }).first().click() }
+
+const page = await open()
+try {
+  await step('home page', async () => {
+    await page.goto(base)
+    await page.getByRole('heading', { name: 'Decode Your Destiny.' }).waitFor()
+    await page.locator('canvas').first().waitFor()
+    await page.waitForTimeout(3500)
+    await shot(page, 'home')
+    await page.getByRole('heading', { name: 'The sky over your head' }).scrollIntoViewIfNeeded()
+    await page.waitForTimeout(3500)
+    await shot(page, 'explorer')
+    await page.getByRole('button', { name: '12 signs' }).click()
+    await page.getByLabel('Choose from a list').selectOption({ label: 'Scorpio' })
+    await page.getByText('Intense, private').waitFor()
+  })
+  await step('register and generate a kundli', async () => {
+    await page.goto(`${base}/register`)
+    await page.getByLabel('Full name').fill('Asha Verma')
+    await page.getByLabel('Email').fill(`asha${Date.now()}@example.com`)
+    await page.getByLabel('Password').fill('sunrise-2026')
+    await page.getByRole('button', { name: 'Create account' }).click()
+    await page.waitForURL('**/dashboard/birth-details')
+    await page.goto(`${base}/kundli`)
+    await page.getByRole('button', { name: 'Generate Kundli' }).click()
+    await page.getByText('Choose a place from the list').waitFor()
+    await page.getByLabel('Name').fill('Asha')
+    await page.getByLabel('Birth date').fill('1990-08-15')
+    await page.getByLabel('Birth time').fill('10:30')
+    await pickPlace(page.getByRole('combobox', { name: 'Birthplace' }), 'Delhi', /^Delhi/)
+    await page.getByRole('button', { name: 'Generate Kundli' }).click()
+    await page.getByRole('heading', { name: 'Planetary positions' }).waitFor()
+    assert.equal(await page.locator('table tbody tr').count(), 9)
+    await page.getByRole('button', { name: 'Save to my account' }).click()
+    await page.getByRole('button', { name: 'Saved' }).waitFor()
+    await page.waitForTimeout(400)
+    await shot(page, 'kundli', true)
+    const file = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'Download PDF' }).click()
+    const d = await file
+    if (shots) await d.saveAs(`${shots}/kundli.pdf`)
+    for (const s of ['South Indian', 'East Indian']) { await page.getByRole('button', { name: s }).click(); if (shots) await page.locator('#kundli-main').screenshot({ path: `${shots}/chart-${s.slice(0, 5)}.png` }) }
+  })
+  await step('session survives a reload; dashboard', async () => {
+    await page.goto(`${base}/dashboard`)
+    await page.getByText('Your running dasha').waitFor()
+    await shot(page, 'dashboard')
+    await page.goto(`${base}/admin`)
+    await page.waitForURL('**/dashboard')
+  })
+  await step('compatibility', async () => {
+    await page.goto(`${base}/compatibility`)
+    for (const [who, date, city] of [['Groom', '1988-03-02', 'Lucknow'], ['Bride', '1991-11-20', 'Pune']]) {
+      const g = page.getByRole('group', { name: who })
+      await g.getByLabel('Birth date').fill(date)
+      await g.getByLabel('Birth time').fill('07:45')
+      await pickPlace(g.getByRole('combobox'), city, new RegExp(`^${city}`))
+    }
+    await page.getByRole('button', { name: 'Compare charts' }).click()
+    await page.getByText(/^[\d.]+ \/ 36$/).waitFor()
+  })
+  await step('AI says plainly that it is not configured', async () => {
+    await page.goto(`${base}/ai-astrology`)
+    await page.getByLabel('Your question').fill('What is my Moon like?')
+    await page.getByRole('button', { name: 'Send' }).click()
+    await page.getByText('is not configured on this server yet').waitFor()
+    assert.equal(await page.getByLabel('Your question').inputValue(), 'What is my Moon like?')
+  })
+
+  const admin = await open()
+  await step('owner signs in and changes a price', async () => {
+    await admin.goto(`${base}/admin`)
+    await admin.getByLabel('Email').fill(owner.email)
+    await admin.getByLabel('Password').fill(owner.password)
+    await admin.getByRole('button', { name: 'Sign in' }).click()
+    await admin.getByRole('heading', { name: 'Overview' }).waitFor()
+    await admin.getByRole('link', { name: 'Services' }).click()
+    await admin.getByRole('button', { name: 'Career Consultation' }).click()
+    await admin.getByLabel('Price in rupees').fill('1234')
+    await admin.getByRole('button', { name: 'Save service' }).click()
+    await admin.getByText('The website shows it now').first().waitFor()
+    await page.goto(`${base}/services`)
+    await page.getByText('₹1,234').waitFor()
+    await shot(page, 'services')
+  })
+  await step('astrologer hours open real slots; customer books one', async () => {
+    await admin.getByRole('link', { name: 'Astrologers' }).click()
+    await admin.getByRole('button', { name: 'Add astrologer' }).click()
+    await admin.getByLabel('Name', { exact: true }).fill('Test Astrologer')
+    for (let i = 0; i < 7; i++) await admin.getByRole('button', { name: 'Add hours' }).click()
+    await admin.getByRole('button', { name: 'Save astrologer' }).click()
+    await admin.getByText('Astrologer saved').waitFor()
+    await page.goto(`${base}/booking/1`)
+    await page.getByRole('group', { name: 'Free times' }).getByRole('button').first().click()
+    await page.getByLabel('Phone, with country code').fill('+91 90000 00000')
+    await page.getByLabel('Birth date').fill('1990-08-15')
+    await page.getByLabel('Birth time').fill('10:30')
+    await page.getByLabel('Birthplace').fill('Delhi')
+    await page.getByLabel('What would you like to discuss?').fill('A change of career')
+    await shot(page, 'booking')
+    await page.getByRole('button', { name: 'Continue to payment' }).click()
+    await page.getByText('Online payment is not switched on yet').waitFor()
+  })
+  await step('article written, published and visible', async () => {
+    await admin.getByRole('link', { name: 'Articles' }).click()
+    await admin.getByRole('button', { name: 'New article' }).click()
+    await admin.getByLabel('Title', { exact: true }).fill('Reading Saturn')
+    const editor = admin.getByRole('textbox', { name: 'Content' })
+    await editor.click()
+    await admin.keyboard.type('Saturn rewards patience over many years.')
+    assert.match(await editor.innerText(), /patience over many years/)
+    await admin.waitForTimeout(300)
+    await shot(admin, 'admin-editor')
+    await admin.getByRole('button', { name: 'Publish', exact: true }).click()
+    await admin.getByText('Saved').first().waitFor()
+    await page.goto(`${base}/articles/reading-saturn`)
+    await page.getByText('Saturn rewards patience').waitFor()
+  })
+  await step('every admin section loads', async () => {
+    for (const s of ['', 'website', 'pages', 'articles', 'services', 'customers', 'bookings', 'payments', 'astrologers', 'ai', 'astrology', 'media', 'coupons', 'notifications', 'seo', 'reports', 'audit', 'settings', 'security']) {
+      await admin.goto(`${base}/admin/${s}`)
+      await admin.locator('main h1, main h2').first().waitFor()
+      await admin.waitForLoadState('networkidle')
+      assert.equal(await admin.getByRole('alert').count(), 0, `/admin/${s} shows an error`)
+      if (['', 'bookings'].includes(s)) await shot(admin, `admin-${s || 'overview'}`)
+    }
+  })
+  await step('every public page loads, in Hindi, on a phone, without sideways scrolling', async () => {
+    const phone = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+    await phone.goto(base)
+    await phone.getByRole('button', { name: 'हिंदी' }).click()
+    for (const p of ['/', '/kundli', '/dasha', '/compatibility', '/ai-astrology', '/services', '/pricing', '/astrologers', '/career-astrology', '/education-astrology', '/finance-astrology', '/nakshatras', '/planets', '/articles', '/courses', '/about', '/contact', '/faq', '/privacy', '/terms', '/login', '/register', '/nowhere']) {
+      await phone.goto(base + p)
+      await phone.waitForLoadState('networkidle')
+      const over = await phone.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+      assert.ok(over <= 1, `${p} is ${over}px too wide`)
+      if (p === '/') { await phone.waitForTimeout(2500); await shot(phone, 'phone-home') }
+    }
+  })
+  assert.deepEqual([...new Set(problems)], [], 'browser errors')
+  console.log('All browser checks passed')
+} catch (e) {
+  console.error(e.message.slice(0, 1500))
+  console.error('at', page.url(), problems.slice(0, 5))
+  await page.screenshot({ path: '/tmp/failure.png' })
+  process.exitCode = 1
+} finally {
+  await browser.close()
+}

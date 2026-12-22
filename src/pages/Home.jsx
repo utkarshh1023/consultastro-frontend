@@ -1,264 +1,136 @@
-﻿import { Link } from "react-router-dom";
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { get } from '../lib/api'
+import { useApp, useSeo } from '../lib/app'
+import { day, rupees } from '../lib/format'
+import { HOUSES, NAKSHATRAS, PLANETS, SIGNS, name } from '../lib/jyotish'
+import Sky from '../sky/Sky'
+import { Button, Tabs } from '../ui/kit'
 
-import MainLayout from "../layouts/MainLayout";
-import CosmicHero3D from "../components/Cosmichero3d";
-import PlanetsSection from "../components/PlanetsSection";
-import NakshatraSection from "../components/NakshatraSection";
-import { featuredArticles } from "../data/articles";
+const HI = { 'Decode Your Destiny.': 'अपने भाग्य को समझें।', 'Understand Your Universe.': 'अपने ब्रह्मांड को जानें।', 'Ancient Vedic Wisdom Meets Artificial Intelligence.': 'प्राचीन वैदिक ज्ञान और कृत्रिम बुद्धिमत्ता का संगम।', 'Generate Your Kundli': 'कुंडली बनाएँ', 'Explore AI Astrology': 'AI ज्योतिष देखें', 'Book Expert Consultation': 'विशेषज्ञ से परामर्श' }
 
-function Home() {
+function Hero() {
+  const { homepage: { hero }, lang, t } = useApp()
+  const h = (s) => t(s, HI[s])
   return (
-    <MainLayout>
-      <section className="relative overflow-hidden bg-[#070b14]">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(245,196,93,0.18),_transparent_30%),radial-gradient(circle_at_bottom_right,_rgba(129,140,248,0.16),_transparent_35%)]" />
-        <div className="absolute -left-24 top-16 h-72 w-72 rounded-full bg-[#d7a93d]/20 blur-[120px]" />
-        <div className="absolute -right-20 top-0 h-80 w-80 rounded-full bg-[#8b5cf6]/20 blur-[140px]" />
-
-        <div className="relative mx-auto max-w-7xl px-6 pb-16 pt-16 md:pb-24 md:pt-20">
-          <div className="grid items-center gap-10 lg:grid-cols-[0.92fr_1.08fr] lg:gap-12">
-            <div>
-              <div className="inline-flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.28em] text-[#f3d27a]">
-                <span className="h-px w-9 bg-[#f3d27a]" />
-                Welcome to ConsultASTRO
-              </div>
-
-              <h1 className="mt-5 max-w-[600px] font-serif text-[48px] font-semibold leading-[1.04] tracking-[-0.03em] text-white sm:text-[55px] md:text-[62px] lg:text-[64px]">
-                Understand Your Path.
-                <span className="block text-[#f5d98c]">Discover Your</span>
-                <span className="block text-[#f5d98c]">Possibilities.</span>
-              </h1>
-
-              <p className="mt-6 max-w-[530px] text-[15px] leading-7 text-slate-300 md:text-base">
-                Explore personalised Jyotish guidance for career, relationships, business, education and the important decisions in your life.
-              </p>
-
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link
-                  to="/services"
-                  className="inline-flex items-center gap-3 rounded-xl bg-gradient-to-r from-[#f2c76d] to-[#f8e4a2] px-6 py-3.5 text-sm font-semibold text-[#120d09] shadow-[0_16px_35px_rgba(242,199,109,0.25)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_45px_rgba(242,199,109,0.32)]"
-                >
-                  Go to Consultation Services
-                  <span className="text-lg text-[#24190d]">→</span>
-                </Link>
-
-                <a
-                  href="#jyotish"
-                  className="inline-flex items-center gap-3 rounded-xl border border-[#f3d27a]/40 bg-white/5 px-6 py-3.5 text-sm font-semibold text-[#f8e6b4] backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:bg-white/10"
-                >
-                  Explore Jyotish
-                  <span className="text-[#f3d27a]">✦</span>
-                </a>
-              </div>
-
-              <div className="mt-7 flex flex-wrap gap-2.5">
-                {pillItems.map((item) => (
-                  <div
-                    key={item.label}
-                    className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-[11px] text-slate-200 shadow-[0_8px_18px_rgba(15,23,42,0.18)] backdrop-blur-sm"
-                  >
-                    <span className="mr-2 text-[#f3d27a]">{item.icon}</span>
-                    {item.label}
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="relative">
-              <div className="absolute -inset-4 rounded-[38px] bg-gradient-to-r from-[#f8d57d]/25 via-[#9f7aea]/15 to-[#5eead4]/15 blur-2xl" />
-
-              <div className="relative rounded-[32px] border border-white/10 bg-[#0d1529]/80 p-2 shadow-[0_25px_70px_rgba(0,0,0,0.38)]">
-                <div className="overflow-hidden rounded-[26px] bg-[radial-gradient(circle_at_top,_#1d2540,_#090d17_62%)]">
-                  <CosmicHero3D />
-                </div>
-              </div>
-            </div>
-          </div>
+    <section className="relative isolate min-h-[calc(100dvh-4.5rem)] overflow-hidden bg-gradient-to-br from-night via-night to-dusk">
+      {hero.backgroundUrl && <img src={hero.backgroundUrl} alt="" className="absolute inset-0 -z-10 size-full object-cover opacity-50" />}
+      {hero.show3d && <div className="absolute inset-0 -z-10 max-lg:bottom-auto max-lg:h-[52dvh]"><Sky mode="orbits" hero lang={lang} /></div>}
+      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-night via-night/40 to-transparent lg:bg-gradient-to-r lg:from-night/90 lg:via-night/20" />
+      <div className="wrap flex min-h-[calc(100dvh-4.5rem)] flex-col justify-center py-12 max-lg:justify-end">
+        <div className="max-w-[40rem]">
+          <h1 className="text-gold [text-shadow:0_0_42px_rgb(220_193_137/.45)] !text-[clamp(2.15rem,3.9vw,3.3rem)]">{h(hero.title)}<br />{h(hero.titleAccent)}</h1>
+          <p className="mt-5 text-xl">{h(hero.subtitle)}</p>
+          <div className="mt-8 flex flex-wrap gap-3">{hero.ctas?.map((c, i) => <Button key={c.to + c.label} to={c.to} kind={i ? 'line' : 'gold'}>{h(c.label)}</Button>)}</div>
+          {hero.show3d && <p className="mt-8 text-haze">{t(`Every planet is drawn at its true place in orbit on ${day(new Date())}. Distances are compressed.`, `हर ग्रह ${day(new Date(), 'hi')} की वास्तविक कक्षीय स्थिति में है। दूरियाँ संक्षिप्त हैं।`)}</p>}
         </div>
-      </section>
-
-      <section className="relative z-10 bg-[#0a0f1a] py-3">
-        <div className="mx-auto max-w-6xl px-6">
-          <div className="grid overflow-hidden rounded-[24px] border border-white/10 bg-[#101827]/90 shadow-[0_22px_60px_rgba(4,7,18,0.45)] md:grid-cols-4">
-            <Stat value="15+" label="Years of Practice" icon="♛" />
-            <Stat value="10K+" label="Consultations" icon="♙" />
-            <Stat value="4.9★" label="Client Rating" icon="☆" />
-            <Stat value="24/7" label="Online Booking" icon="◫" />
-          </div>
-        </div>
-      </section>
-
-      <section id="jyotish" className="bg-[#f6f2e8] py-20 md:py-24">
-        <div className="mx-auto max-w-6xl px-6">
-          <div className="grid items-center gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-[#b8860b]">
-                Understanding Jyotish
-              </p>
-
-              <h2 className="mt-4 font-serif text-4xl font-semibold leading-[1.08] text-[#191817] md:text-[46px]">
-                A deeper look at
-                <span className="block text-[#c38b18]">cosmic wisdom.</span>
-              </h2>
-
-              <p className="mt-5 max-w-[470px] text-sm leading-7 text-[#5e584f]">
-                Jyotish, traditionally known as Vedic astrology, provides a framework for studying celestial positions and their relationship with different areas of life.
-              </p>
-
-              <p className="mt-4 max-w-[470px] text-sm leading-7 text-[#5e584f]">
-                A birth chart can be explored through Grahas, Rashis, Bhavas, Nakshatras and Dashas. Each layer adds another perspective to a personalised astrological reading.
-              </p>
-
-              <Link
-                to="/about"
-                className="mt-6 inline-flex items-center gap-3 rounded-lg border border-[#d9c59b] bg-white px-5 py-2.5 text-xs font-semibold text-[#795a20] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#fff9ea]"
-              >
-                Learn More About Jyotish
-                <span>→</span>
-              </Link>
-            </div>
-
-            <div className="rounded-[28px] border border-[#efe5d0] bg-[linear-gradient(135deg,#fffdf9,#f4ead3)] p-4 shadow-[0_25px_70px_rgba(88,63,11,0.08)]">
-              <div className="grid grid-cols-2 gap-3">
-                <Concept icon="♧" title="Grahas" subtitle="Planetary forces" />
-                <Concept icon="♧" title="Rashis" subtitle="Zodiac signs" />
-                <Concept icon="⌂" title="Bhavas" subtitle="Houses of life" />
-                <Concept icon="✦" title="Nakshatras" subtitle="Lunar mansions" />
-                <Concept icon="◌" title="Dashas" subtitle="Planetary periods" />
-                <Concept icon="✧" title="Remedies" subtitle="Guidance & balance" />
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <PlanetsSection />
-
-      <NakshatraSection />
-
-      <section className="relative overflow-hidden bg-[#f4efe7] py-16 md:py-20">
-        <div className="pointer-events-none absolute -left-20 top-14 h-60 w-60 rounded-full bg-[#d8a83d]/20 blur-[120px]" />
-        <div className="pointer-events-none absolute -right-16 bottom-10 h-64 w-64 rounded-full bg-[#7c5cf0]/15 blur-[130px]" />
-
-        <div className="relative mx-auto max-w-6xl px-6">
-          <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-[#b8860b]">
-                Astrology articles
-              </p>
-              <h2 className="mt-3 font-serif text-3xl font-semibold text-[#171412] md:text-5xl">
-                Planetary combinations
-                <span className="block text-[#c38b18]">that shape life paths</span>
-              </h2>
-            </div>
-
-            <Link
-              to="/articles"
-              className="inline-flex items-center gap-3 self-start rounded-full bg-[#171b2a] px-5 py-3 text-sm font-semibold text-[#f6e3a1] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#0f1422]"
-            >
-              Show More
-              <span className="text-base">→</span>
-            </Link>
-          </div>
-
-          <div className="grid gap-5 lg:grid-cols-3">
-            {featuredArticles.map((article, index) => (
-              <article
-                key={article.id}
-                className="group flex h-full flex-col overflow-hidden rounded-[28px] border border-[#e9dbc2] bg-white/90 shadow-[0_18px_50px_rgba(75,56,13,0.06)] transition-all duration-500 hover:-translate-y-2 hover:border-[#d2ae58] hover:shadow-[0_28px_65px_rgba(75,56,13,0.12)]"
-                style={{ animationDelay: `${index * 120}ms` }}
-              >
-                <div className="flex items-center justify-between border-b border-[#f0e4c9] bg-gradient-to-r from-[#fffaf1] to-[#f7ecce] px-5 py-4">
-                  <span className="rounded-full border border-[#ebd59f] bg-white px-3 py-1 text-[9px] font-bold uppercase tracking-[0.18em] text-[#7f5d1d]">
-                    {article.badge}
-                  </span>
-                  <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-[#72665b]">
-                    {article.readTime}
-                  </span>
-                </div>
-
-                <div className="flex h-full flex-col p-6">
-                  <h3 className="font-serif text-2xl font-semibold leading-tight text-[#1b1715] md:text-[2rem]">
-                    {article.title}
-                  </h3>
-                  <p className="mt-4 text-[15px] leading-7 text-[#554f4a]">
-                    {article.excerpt}
-                  </p>
-
-                  <div className="mt-auto pt-6">
-                    <div className="flex items-center justify-between border-t border-[#f0e8d9] pt-4 text-sm">
-                      <span className="text-[#7b6959]">Read insight</span>
-                      <Link
-                        to="/articles"
-                        className="inline-flex items-center gap-2 font-semibold text-[#9f6b15] transition-all duration-300 group-hover:gap-3"
-                      >
-                        Explore <span>→</span>
-                      </Link>
-                    </div>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="relative overflow-hidden bg-[#0b1325] py-16 md:py-20">
-        <div className="pointer-events-none absolute -left-20 top-1/2 h-72 w-72 -translate-y-1/2 rounded-full border border-[#d6a83d]/20" />
-        <div className="pointer-events-none absolute -left-4 top-1/2 h-56 w-56 -translate-y-1/2 rounded-full border border-[#d6a83d]/15" />
-
-        <div className="relative mx-auto flex max-w-6xl flex-col items-center gap-8 px-6 text-center md:flex-row md:justify-between md:text-left">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#d8a83d]">
-              Personalised Guidance
-            </p>
-
-            <h2 className="mt-3 font-serif text-3xl font-semibold text-white md:text-4xl">
-              Looking for guidance?
-              <span className="block text-[#d8a83d]">Begin with a consultation.</span>
-            </h2>
-
-            <p className="mt-3 max-w-[620px] text-sm leading-6 text-[#c8c7c2]">
-              Explore our consultation services and choose the guidance that fits your questions, goals and current stage of life.
-            </p>
-          </div>
-
-          <Link
-            to="/services"
-            className="flex shrink-0 items-center gap-4 rounded-xl bg-gradient-to-r from-[#d39a26] to-[#e8b94e] px-7 py-4 text-sm font-semibold text-[#15120b] shadow-[0_12px_30px_rgba(211,154,38,0.22)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(211,154,38,0.30)]"
-          >
-            Go to Consultation Services
-            <span className="text-lg">→</span>
-          </Link>
-        </div>
-      </section>
-    </MainLayout>
-  );
+      </div>
+    </section>
+  )
 }
 
-const pillItems = [
-  { icon: "♙", label: "Personalised Guidance" },
-  { icon: "✦", label: "Vedic Jyotish" },
-  { icon: "◇", label: "Secure Booking" },
-];
-
-function Stat({ value, label, icon }) {
+function Explorer() {
+  const { t, lang } = useApp()
+  const [mode, setMode] = useState('planets')
+  const [pick, setPick] = useState({ planets: 'Moon', signs: null, nakshatras: null, houses: 0 })
+  const [ref] = useState(() => new Date())
+  const [asc, setAsc] = useState(0)
+  const sel = pick[mode]
+  const card = useMemo(() => {
+    if (sel == null) return null
+    if (mode === 'planets') { const p = PLANETS[sel]; return [name(p, lang), t(p.note, p.noteHi), lang === 'hi' ? '' : `${p.sa} (${p.hi})`] }
+    if (mode === 'signs') { const s = SIGNS[sel]; return [name(s, lang), t(s.note, s.noteHi), lang === 'hi' ? '' : `${s.sa} (${s.hi}), ${s.element}`] }
+    if (mode === 'nakshatras') { const n = NAKSHATRAS[sel]; return [name(n, lang), t(n.note, ''), `${t('Ruled by', 'स्वामी')} ${name(PLANETS[n.lord], lang)}`] }
+    return [t(`House ${sel + 1}`, `भाव ${sel + 1}`), t(HOUSES[sel].note, HOUSES[sel].noteHi), `${t('In', 'राशि')} ${name(SIGNS[(sel + asc) % 12], lang)}`]
+  }, [mode, sel, lang, t, asc])
+  const items = mode === 'planets' ? Object.keys(PLANETS).map((k) => [k, name(PLANETS[k], lang)]) : mode === 'signs' ? SIGNS.map((s, i) => [i, name(s, lang)]) : mode === 'nakshatras' ? NAKSHATRAS.map((n, i) => [i, name(n, lang)]) : HOUSES.map((_, i) => [i, t(`House ${i + 1}`, `भाव ${i + 1}`)])
   return (
-    <div className="flex flex-col items-center justify-center px-4 py-6 text-center md:py-7">
-      <span className="mb-2 text-xl text-[#f3d27a]">{icon}</span>
-      <p className="font-serif text-2xl font-semibold text-white md:text-3xl">{value}</p>
-      <p className="mt-1 text-[11px] text-slate-300">{label}</p>
-    </div>
-  );
+    <section className="border-t border-line bg-gradient-to-b from-dusk/60 to-night py-20">
+      <div className="wrap grid items-center gap-10 lg:grid-cols-[1fr_1.35fr]">
+        <div>
+          <h2>{t('The sky over your head, right now', 'इस क्षण का आकाश')}</h2>
+          <p className="mt-4 text-haze">{t('Earth sits at the centre, as in a Kundli. Turn the wheel, then select a graha, sign, star or house.', 'कुंडली की तरह पृथ्वी केंद्र में है। चक्र घुमाएँ और कोई ग्रह, राशि, नक्षत्र या भाव चुनें।')}</p>
+          <div className="mt-6"><Tabs label={t('Show', 'दिखाएँ')} value={mode} onChange={setMode} options={[['planets', t('9 grahas', '9 ग्रह')], ['signs', t('12 signs', '12 राशियाँ')], ['nakshatras', t('27 nakshatras', '27 नक्षत्र')], ['houses', t('12 houses', '12 भाव')]]} /></div>
+          <label className="mt-5 block"><span className="mb-1 block text-haze">{t('Choose from a list', 'सूची से चुनें')}</span><select className="field" value={sel ?? ''} onChange={(e) => setPick({ ...pick, [mode]: mode === 'planets' ? e.target.value : e.target.value === '' ? null : Number(e.target.value) })}>{sel == null && <option value="">–</option>}{items.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+          {mode === 'houses' && <label className="mt-4 block"><span className="mb-1 block text-haze">{t('Lagna (first house) in', 'लग्न राशि')}</span><select className="field" value={asc} onChange={(e) => setAsc(Number(e.target.value))}>{SIGNS.map((s, i) => <option key={s.en} value={i}>{name(s, lang)}</option>)}</select></label>}
+          {card && <div className="mt-6 border-l-2 border-gold pl-5" aria-live="polite"><h3 className="text-2xl">{card[0]}</h3>{card[2] && <p className="text-haze">{card[2]}</p>}<p className="mt-2 text-lg">{card[1]}</p></div>}
+          <Button to="/kundli" className="mt-8">{t('See where they were at your birth', 'अपने जन्म के समय की स्थिति देखें')}</Button>
+        </div>
+        <div className="h-[26rem] [mask-image:radial-gradient(closest-side,black_82%,transparent)] md:h-[38rem]"><Sky mode={mode} date={ref} selected={sel} onSelect={(v) => setPick((p) => ({ ...p, [mode]: v }))} lang={lang} firstSign={asc} /></div>
+      </div>
+    </section>
+  )
 }
 
-function Concept({ icon, title, subtitle }) {
+function Featured() {
+  const { t } = useApp()
+  const q = useQuery({ queryKey: ['public', 'services'], queryFn: () => get('/services') })
+  const list = (q.data || []).filter((s) => s.featured).slice(0, 4)
+  if (!list.length) return null
   return (
-    <div className="flex min-h-[108px] flex-col items-center justify-center rounded-[15px] border border-[#e9dcc1] bg-white/80 text-center transition-all duration-300 hover:-translate-y-1 hover:border-[#d7b45c] hover:shadow-sm">
-      <span className="text-xl text-[#d19a25]">{icon}</span>
-      <h3 className="mt-2 font-serif text-base font-semibold text-[#29251f]">{title}</h3>
-      <p className="mt-1 text-[10px] text-[#81786c]">{subtitle}</p>
-    </div>
-  );
+    <section className="py-20"><div className="wrap">
+      <h2>{t('Sit with an astrologer', 'ज्योतिषी से बात करें')}</h2>
+      <ul className="mt-8">{list.map((s) => (
+        <li key={s.id} className="grid items-center gap-x-8 gap-y-2 border-t border-line py-6 last:border-b md:grid-cols-[1.1fr_1.6fr_auto_auto]">
+          <h3 className="text-2xl">{s.title}</h3><p className="text-haze">{s.description}</p>
+          <p className="whitespace-nowrap"><b className="text-xl">{rupees(s.price)}</b> <span className="text-haze">{s.duration} {t('min', 'मिनट')}</span></p>
+          <Button kind="line" to={`/booking/${s.id}`}>{t('Book', 'बुक करें')}</Button>
+        </li>))}</ul>
+      <Link to="/services" className="link mt-6 inline-block">{t('See every consultation', 'सभी परामर्श देखें')}</Link>
+    </div></section>
+  )
 }
 
-export default Home;
+function Latest() {
+  const { t, lang } = useApp()
+  const q = useQuery({ queryKey: ['public', 'articles', 'home'], queryFn: () => get('/public/articles', { size: 3 }) })
+  const list = q.data?.page.items
+  if (!list?.length) return null
+  return (
+    <section className="py-20"><div className="wrap">
+      <h2>{t('From the reading room', 'पठन कक्ष से')}</h2>
+      <div className="mt-8 grid gap-10 md:grid-cols-3">{list.map((a) => <article key={a.id}>{a.coverUrl && <img src={`${a.coverUrl}?size=small`} alt="" loading="lazy" className="mb-4 aspect-[3/2] w-full rounded-lg object-cover" />}<h3 className="text-2xl"><Link className="hover:text-gold" to={`/articles/${a.slug}`}>{a.title}</Link></h3><p className="mt-2 text-haze">{a.excerpt}</p><p className="mt-2 text-haze">{day(a.publishedAt, lang)}</p></article>)}</div>
+    </div></section>
+  )
+}
+
+function Stars() {
+  const { t, lang } = useApp()
+  return (
+    <section className="border-y border-line bg-ink py-20"><div className="wrap">
+      <h2>{t('Twenty-seven stars on the Moon’s road', 'चंद्र पथ के सत्ताईस नक्षत्र')}</h2>
+      <p className="mt-3 max-w-2xl text-haze">{t('The Moon rests in one nakshatra each day. The one it held when you were born sets your dasha sequence.', 'चंद्रमा प्रतिदिन एक नक्षत्र में रहता है। जन्म का नक्षत्र ही आपकी दशा का क्रम तय करता है।')}</p>
+      <ul className="mt-8 columns-2 gap-8 sm:columns-3 lg:columns-4">{NAKSHATRAS.map((n, i) => <li key={n.en} className="break-inside-avoid border-b border-line py-2"><Link to={`/nakshatras#${i + 1}`} className="hover:text-gold">{name(n, lang)}</Link></li>)}</ul>
+    </div></section>
+  )
+}
+
+function Numbers() {
+  const { homepage } = useApp()
+  if (!homepage.stats?.length) return null
+  return <section className="border-y border-line"><dl className="wrap flex flex-wrap justify-between gap-8 py-12">{homepage.stats.map((s) => <div key={s.label}><dt className="text-haze">{s.label}</dt><dd className="font-display text-3xl text-gold">{s.value}</dd></div>)}</dl></section>
+}
+
+function Voices() {
+  const { homepage, t } = useApp()
+  if (!homepage.testimonials?.length) return null
+  return <section className="py-20"><div className="wrap"><h2>{t('What clients say', 'ग्राहकों के अनुभव')}</h2><div className="mt-8 grid gap-10 md:grid-cols-2">{homepage.testimonials.map((v) => <blockquote key={v.name + v.text} className="border-l-2 border-gold pl-6"><p className="font-display text-xl">{v.text}</p><footer className="mt-3 text-haze">{v.name}</footer></blockquote>)}</div></div></section>
+}
+
+export function FaqList({ items }) {
+  return <div className="max-w-3xl">{items.map((f) => <details key={f.q} className="group border-b border-line py-4"><summary className="cursor-pointer font-display text-xl marker:text-gold">{f.q}</summary><p className="mt-3 text-haze">{f.a}</p></details>)}</div>
+}
+function Questions() {
+  const { homepage, t } = useApp()
+  if (!homepage.faq?.length) return null
+  return <section className="py-20"><div className="wrap"><h2 className="mb-6">{t('Questions people ask', 'आम प्रश्न')}</h2><FaqList items={homepage.faq} /></div></section>
+}
+
+const SECTIONS = { explorer: Explorer, services: Featured, stats: Numbers, nakshatras: Stars, articles: Latest, testimonials: Voices, faq: Questions }
+
+export default function Home() {
+  const { homepage, site } = useApp()
+  useSeo({ jsonLd: { '@context': 'https://schema.org', '@type': 'Organization', name: site.brand, url: typeof location === 'undefined' ? '' : location.origin, ...(site.email && { email: site.email }) } })
+  return <><Hero />{homepage.sections.filter((s) => s.enabled && SECTIONS[s.id]).map((s) => { const S = SECTIONS[s.id]; return <S key={s.id} /> })}</>
+}

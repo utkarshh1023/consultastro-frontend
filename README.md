@@ -1,16 +1,23 @@
-# React + Vite
+# consultASTRO frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React 19, Vite, Tailwind 4, React Three Fiber. Hindi and English. Needs the `consultastro-backend` API.
 
-Currently, two official plugins are available:
+## Run locally
+1. Start the backend on port 8080.
+2. `npm install`, then `npm run dev` and open http://localhost:5173
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+`npm run lint`, `npm test`, `npm run build`. With the backend and `npm run preview` running, `npm run e2e` drives the whole site in Chrome; it creates data, so use an empty test database.
 
-## React Compiler
+## Deploy on Vercel
+Project settings, Environment Variables:
+- `BACKEND_URL`: the backend's https address
+- `PROXY_SECRET`: the same random value as on the backend
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+The browser only talks to this site. `api/proxy.js` passes `/api/v1/*` on to the backend, so sign-in cookies stay first-party. Uploads through the proxy are limited by Vercel to about 4.5 MB.
 
-## Expanding the ESLint configuration
+**Deploy the backend first.** This version does not work with the old API.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Where things are
+- `src/sky`: 3D scenes. Planet positions are computed in the browser with astronomy-engine; textures are generated, not downloaded. Devices without WebGL get a flat chart.
+- `src/kundli`: charts, dasha timeline, PDF. `src/pages/admin`: the owner's dashboard. `src/pages/account`: the customer area.
+- Texts, prices, sections, articles and settings come from the API and are edited at `/admin`.
