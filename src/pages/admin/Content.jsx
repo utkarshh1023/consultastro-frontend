@@ -57,7 +57,7 @@ export function SettingForm({ name, title, children }) {
 function Rows({ label, items, fields, onChange }) {
   return <fieldset><legend className="mb-2 text-lg font-semibold">{label}</legend>{items.map((it, i) => <div key={i} className="mb-3 grid gap-2 border-b border-line pb-3 md:grid-cols-[1fr_1fr_auto]">{fields.map(([k, l]) => <input key={k} aria-label={l} placeholder={l} className="field" value={it[k] || ''} onChange={(e) => onChange(items.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)))} />)}<Button size="sm" kind="line" onClick={() => onChange(items.filter((_, j) => j !== i))}>Remove</Button></div>)}<Button size="sm" kind="line" onClick={() => onChange([...items, Object.fromEntries(fields.map(([k]) => [k, '']))])}>Add</Button></fieldset>
 }
-const SECTION = { explorer: '3D sky explorer', services: 'Featured consultations', stats: 'Numbers', nakshatras: 'Nakshatras', articles: 'Latest articles', testimonials: 'Testimonials', faq: 'Questions' }
+const SECTION = { today: 'Today’s panchang', explorer: '3D sky explorer', services: 'Featured consultations', stats: 'Numbers', nakshatras: 'Nakshatras', articles: 'Latest articles', testimonials: 'Testimonials', faq: 'Questions' }
 
 export function Homepage() {
   return <SettingForm name="homepage" title="Website home page">{(f, set) => {

@@ -19,7 +19,7 @@ function Need({ role }) {
   const { user } = useApp()
   const { pathname } = useLocation()
   if (user === undefined) return <Loading />
-  if (!user) return <Navigate to="/login" state={{ from: pathname }} replace />
+  if (!user) return <Navigate to={role ? '/admin/login' : '/login'} state={{ from: pathname }} replace />
   if (role && user.role !== role) return <Navigate to="/dashboard" replace />
   return <Outlet />
 }
@@ -36,8 +36,8 @@ export default function App() {
   return (
     <Suspense fallback={<Loading />}>
       <Routes>
+        <Route path="/admin/login" element={<Login admin />} />
         <Route element={<Need role="SUPER_ADMIN" />}><Route path="/admin/*" element={<Admin />} /></Route>
-        <Route path="/admin/login" element={<Navigate to="/login" state={{ from: '/admin' }} replace />} />
         <Route path="/login" element={<Login />} />
         <Route element={<Public />}>
           <Route index element={<Home />} />

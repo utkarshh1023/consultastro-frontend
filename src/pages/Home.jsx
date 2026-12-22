@@ -1,11 +1,14 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { get } from '../lib/api'
 import { useApp, useSeo } from '../lib/app'
 import { day, rupees } from '../lib/format'
 import { HOUSES, NAKSHATRAS, PLANETS, SIGNS, name } from '../lib/jyotish'
+import { useServices } from '../lib/data'
+import KundliChart from '../kundli/KundliChart'
 import Sky from '../sky/Sky'
+import HouseMark from '../ui/HouseMark'
 import { Button, Tabs } from '../ui/kit'
 
 const HI = { 'Decode Your Destiny.': 'अपने भाग्य को समझें।', 'Understand Your Universe.': 'अपने ब्रह्मांड को जानें।', 'Ancient Vedic Wisdom Meets Artificial Intelligence.': 'प्राचीन वैदिक ज्ञान और कृत्रिम बुद्धिमत्ता का संगम।', 'Generate Your Kundli': 'कुंडली बनाएँ', 'Explore AI Astrology': 'AI ज्योतिष देखें', 'Book Expert Consultation': 'विशेषज्ञ से परामर्श' }
@@ -13,18 +16,76 @@ const HI = { 'Decode Your Destiny.': 'अपने भाग्य को सम
 function Hero() {
   const { homepage: { hero }, lang, t } = useApp()
   const h = (s) => t(s, HI[s])
+  const [picked, setPicked] = useState('')
+  const [now] = useState(() => new Date())
+  const date = useMemo(() => (picked ? new Date(`${picked}T12:00:00`) : now), [picked, now])
   return (
-    <section className="relative isolate min-h-[calc(100dvh-4.5rem)] overflow-hidden bg-gradient-to-br from-night via-night to-dusk">
+    <section className="relative isolate min-h-[calc(100dvh-4.5rem)] overflow-hidden bg-[radial-gradient(120%_90%_at_78%_45%,#241a5c_0%,#120f38_38%,#0a0e24_72%)]">
       {hero.backgroundUrl && <img src={hero.backgroundUrl} alt="" className="absolute inset-0 -z-10 size-full object-cover opacity-50" />}
-      {hero.show3d && <div className="absolute inset-0 -z-10 max-lg:bottom-auto max-lg:h-[52dvh]"><Sky mode="orbits" hero lang={lang} /></div>}
-      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-night via-night/40 to-transparent lg:bg-gradient-to-r lg:from-night/90 lg:via-night/20" />
-      <div className="wrap flex min-h-[calc(100dvh-4.5rem)] flex-col justify-center py-12 max-lg:justify-end">
-        <div className="max-w-[40rem]">
-          <h1 className="text-gold [text-shadow:0_0_42px_rgb(220_193_137/.45)] !text-[clamp(2.15rem,3.9vw,3.3rem)]">{h(hero.title)}<br />{h(hero.titleAccent)}</h1>
-          <p className="mt-5 text-xl">{h(hero.subtitle)}</p>
-          <div className="mt-8 flex flex-wrap gap-3">{hero.ctas?.map((c, i) => <Button key={c.to + c.label} to={c.to} kind={i ? 'line' : 'gold'}>{h(c.label)}</Button>)}</div>
-          {hero.show3d && <p className="mt-8 text-haze">{t(`Every planet is drawn at its true place in orbit on ${day(new Date())}. Distances are compressed.`, `हर ग्रह ${day(new Date(), 'hi')} की वास्तविक कक्षीय स्थिति में है। दूरियाँ संक्षिप्त हैं।`)}</p>}
+      {hero.show3d && <div className="absolute inset-0 -z-10 max-lg:bottom-auto max-lg:h-[50dvh]"><Sky mode="orbits" hero date={date} lang={lang} /></div>}
+      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-night via-night/40 to-transparent lg:bg-gradient-to-r lg:from-night/90 lg:via-night/10" />
+      <div className="wrap flex min-h-[calc(100dvh-4.5rem)] flex-col justify-center py-10 max-lg:justify-end max-lg:pt-[42dvh]">
+        <div className="max-w-[43rem]">
+          <h1 className="bg-gradient-to-b from-[#fff6df] via-[#ecd6a4] to-[#c39a52] bg-clip-text pb-2 text-transparent [filter:drop-shadow(0_0_26px_rgb(220_193_137/.35))] !text-[clamp(2.1rem,3.7vw,3.2rem)]">{h(hero.title)}<br />{h(hero.titleAccent)}</h1>
+          <p className="mt-4 text-xl">{h(hero.subtitle)}</p>
+          <div className="mt-7 flex flex-wrap gap-3">{hero.ctas?.map((c, i) => <Button key={c.to + c.label} to={c.to} kind={i ? 'line' : 'gold'}>{h(c.label)}</Button>)}</div>
+          {hero.show3d && (
+            <div className="mt-10 max-w-lg border-t border-gold/30 pt-5">
+              <label htmlFor="sky-date" className="font-display text-xl">{t('Turn the sky to the day you were born', 'आकाश को अपने जन्म के दिन पर ले जाएँ')}</label>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <input id="sky-date" type="date" className="field w-auto" min="1900-01-01" max="2100-12-31" value={picked} onChange={(e) => { const v = e.target.value; if (!v || (v >= '1900-01-01' && v <= '2100-12-31')) setPicked(v) }} />
+                {picked ? <><Button to={`/kundli?date=${picked}`}>{t('See this Kundli', 'यह कुंडली देखें')}</Button><Button kind="line" onClick={() => setPicked('')}>{t('Today', 'आज')}</Button></> : null}
+              </div>
+              <p className="mt-3 text-haze" aria-live="polite">{t(`Planets shown at their real places in orbit on ${day(date)}. Distances are compressed.`, `ग्रह ${day(date, 'hi')} की वास्तविक कक्षीय स्थिति में। दूरियाँ संक्षिप्त हैं।`)}</p>
+            </div>
+          )}
         </div>
+      </div>
+    </section>
+  )
+}
+
+/** The Moon as lit tonight; `apart` is its angle ahead of the Sun. */
+function MoonFace({ apart, label }) {
+  const k = Math.cos((apart * Math.PI) / 180), waxing = apart < 180
+  const lit = `M50 6 A44 44 0 0 ${waxing ? 1 : 0} 50 94 A${Math.abs(k) * 44} 44 0 0 ${(k > 0) === waxing ? 0 : 1} 50 6Z`
+  return (
+    <svg viewBox="0 0 100 100" className="w-full max-w-56 drop-shadow-[0_0_38px_rgb(228_230_243/.28)]" role="img" aria-label={label}>
+      <defs><radialGradient id="moon" cx=".4" cy=".35" r=".8"><stop offset="0" stopColor="#fffdf4" /><stop offset=".7" stopColor="#d9d6e4" /><stop offset="1" stopColor="#9e9ab8" /></radialGradient><clipPath id="lit"><path d={lit} /></clipPath></defs>
+      <circle cx="50" cy="50" r="44" fill="#1a1b42" stroke="#3b3c72" strokeWidth=".6" />
+      <g clipPath="url(#lit)"><circle cx="50" cy="50" r="44" fill="url(#moon)" />{[[38, 34, 9], [58, 30, 6], [62, 52, 10], [36, 62, 7], [52, 74, 5], [28, 48, 4], [70, 70, 4]].map(([x, y, r]) => <circle key={`${x}${y}`} cx={x} cy={y} r={r} fill="#8d89a8" opacity=".28" />)}</g>
+    </svg>
+  )
+}
+
+function Today() {
+  const { t, lang } = useApp()
+  const [sky, setSky] = useState(null)
+  useEffect(() => {
+    let on = true
+    const load = () => import('../sky/positions').then((m) => {
+      if (!on) return
+      const now = new Date(), asc = m.lagna(now, 28.6139, 77.209)
+      setSky({ now, p: m.panchang(now), lagna: Math.floor(asc / 30), planets: m.grahas(now).map((g) => ({ name: g.name, sign: Math.floor(g.longitude / 30), degree: g.longitude % 30 })) })
+    })
+    load()
+    const timer = setInterval(load, 60_000)
+    return () => { on = false; clearInterval(timer) }
+  }, [])
+  const p = sky?.p
+  const pair = (x) => t(x[0], x[1])
+  return (
+    <section className="relative overflow-hidden border-t border-line py-20 md:py-28">
+      <div className="wrap grid min-h-[30rem] items-center gap-12 lg:grid-cols-[13rem_1fr_minmax(0,25rem)]">
+        {sky && <>
+          <MoonFace apart={p.apart} label={t(`The Moon now, ${pair(p.tithi)}`, `आज का चंद्र, ${pair(p.tithi)}`)} />
+          <div>
+            <h2>{t('Today’s panchang', 'आज का पंचांग')}</h2>
+            <p className="mt-2 text-haze">{sky.now.toLocaleString(lang === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })} IST</p>
+            <dl className="mt-7">{[[t('Tithi', 'तिथि'), `${p.waxing ? t('Shukla', 'शुक्ल') : t('Krishna', 'कृष्ण')} ${pair(p.tithi)}`], [t('Nakshatra', 'नक्षत्र'), `${name(NAKSHATRAS[p.nakshatra], lang)}, ${t('pada', 'चरण')} ${p.pada}`], [t('Yoga', 'योग'), pair(p.yoga)], [t('Moon in', 'चंद्र राशि'), name(SIGNS[p.moonSign], lang)], [t('Sun in', 'सूर्य राशि'), name(SIGNS[p.sunSign], lang)]].map(([a, b]) => <div key={a} className="flex items-baseline justify-between gap-6 border-b border-line py-3"><dt className="text-haze">{a}</dt><dd className="font-display text-xl">{b}</dd></div>)}</dl>
+          </div>
+          <figure><KundliChart style="north" lagna={sky.lagna} planets={sky.planets} lang={lang} title={t('Chart of this moment for New Delhi', 'नई दिल्ली की इस क्षण की कुंडली')} /><figcaption className="mt-3 text-haze">{t('The Kundli of anyone born in New Delhi this minute.', 'इस मिनट नई दिल्ली में जन्मे व्यक्ति की कुंडली।')} <Link className="link" to="/kundli">{t('Make yours', 'अपनी बनाएँ')}</Link></figcaption></figure>
+        </>}
       </div>
     </section>
   )
@@ -65,19 +126,18 @@ function Explorer() {
 
 function Featured() {
   const { t } = useApp()
-  const q = useQuery({ queryKey: ['public', 'services'], queryFn: () => get('/services') })
-  const list = (q.data || []).filter((s) => s.featured).slice(0, 4)
+  const q = useServices()
+  const list = (q.data || []).filter((s) => s.featured).slice(0, 3)
   if (!list.length) return null
   return (
-    <section className="py-20"><div className="wrap">
-      <h2>{t('Sit with an astrologer', 'ज्योतिषी से बात करें')}</h2>
-      <ul className="mt-8">{list.map((s) => (
-        <li key={s.id} className="grid items-center gap-x-8 gap-y-2 border-t border-line py-6 last:border-b md:grid-cols-[1.1fr_1.6fr_auto_auto]">
-          <h3 className="text-2xl">{s.title}</h3><p className="text-haze">{s.description}</p>
-          <p className="whitespace-nowrap"><b className="text-xl">{rupees(s.price)}</b> <span className="text-haze">{s.duration} {t('min', 'मिनट')}</span></p>
-          <Button kind="line" to={`/booking/${s.id}`}>{t('Book', 'बुक करें')}</Button>
-        </li>))}</ul>
-      <Link to="/services" className="link mt-6 inline-block">{t('See every consultation', 'सभी परामर्श देखें')}</Link>
+    <section className="bg-gradient-to-b from-night to-dusk/70 py-20 md:py-28"><div className="wrap">
+      <div className="flex flex-wrap items-end justify-between gap-6"><h2 className="max-w-xl">{t('Some questions deserve a person', 'कुछ प्रश्न ज्योतिषी से ही पूछें')}</h2><Link to="/services" className="link">{t('See every consultation', 'सभी परामर्श देखें')}</Link></div>
+      <div className="mt-12 grid gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-3">{list.map((s) => (
+        <article key={s.id} className="group flex flex-col bg-night p-7 transition-colors hover:bg-ink">
+          <HouseMark service={s} className="mb-8 w-28 text-gold" />
+          <h3 className="text-2xl">{s.title}</h3><p className="mt-2 flex-1 text-haze">{s.description}</p>
+          <div className="mt-7 flex items-center justify-between gap-4 border-t border-line pt-5"><p><b className="text-2xl">{rupees(s.price)}</b><br /><span className="text-haze">{s.duration} {t('minutes', 'मिनट')}</span></p><Button to={`/booking/${s.id}`}>{t('Book', 'बुक करें')}</Button></div>
+        </article>))}</div>
     </div></section>
   )
 }
@@ -127,7 +187,7 @@ function Questions() {
   return <section className="py-20"><div className="wrap"><h2 className="mb-6">{t('Questions people ask', 'आम प्रश्न')}</h2><FaqList items={homepage.faq} /></div></section>
 }
 
-const SECTIONS = { explorer: Explorer, services: Featured, stats: Numbers, nakshatras: Stars, articles: Latest, testimonials: Voices, faq: Questions }
+const SECTIONS = { today: Today, explorer: Explorer, services: Featured, stats: Numbers, nakshatras: Stars, articles: Latest, testimonials: Voices, faq: Questions }
 
 export default function Home() {
   const { homepage, site } = useApp()

@@ -9,6 +9,7 @@ import { get, message, post } from '../lib/api'
 import { useApp, useSeo } from '../lib/app'
 import { useAstrologers, useServices } from '../lib/data'
 import { day, indiaDate, rupees, when, words } from '../lib/format'
+import HouseMark from '../ui/HouseMark'
 import { Area, Button, Empty, Input, Load, Loading, PageHead, Problem, Status, cx } from '../ui/kit'
 
 
@@ -27,7 +28,7 @@ export function Services() {
         <section key={c} className="mb-14"><h2 className="mb-2 text-2xl">{c}</h2>
           {all.filter((s) => s.category === c).map((s) => (
             <article key={s.id} className="grid items-center gap-6 border-t border-line py-7 md:grid-cols-[auto_1fr_auto]">
-              {s.imageUrl?.startsWith('/api/') || s.imageUrl?.startsWith('https://') ? <img src={s.imageUrl} alt="" loading="lazy" className="h-32 w-full rounded-lg object-cover md:w-48" /> : <span className="hidden md:block" />}
+              {s.imageUrl?.startsWith('/api/') || s.imageUrl?.startsWith('https://') ? <img src={s.imageUrl} alt="" loading="lazy" className="h-32 w-full rounded-lg object-cover md:w-48" /> : <HouseMark service={s} className="w-24 text-gold md:w-28" />}
               <div><h3 className="text-2xl">{s.title}</h3><p className="mt-1 max-w-2xl text-haze">{s.description}</p><p className="mt-2 text-haze">{s.deliveryType === 'REPORT' ? t('Written report', 'लिखित रिपोर्ट') : `${s.duration} ${t('minutes, live', 'मिनट, लाइव')}`}</p></div>
               <div className="flex items-center gap-5 md:flex-col md:items-end"><Price s={s} /><Button to={`/booking/${s.id}`}>{t('Book', 'बुक करें')}</Button></div>
             </article>))}

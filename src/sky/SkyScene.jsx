@@ -71,6 +71,46 @@ function Tag({ text, position, size = 0.42, color = GOLD, opacity = 1 }) {
   return <sprite position={position} scale={[size * ratio, size, 1]}><spriteMaterial map={map} transparent opacity={opacity} depthWrite={false} /></sprite>
 }
 
+const SUN = {
+  vertexShader: 'varying vec3 vP; varying vec3 vN; varying vec3 vV; void main(){ vP = position; vec4 m = modelViewMatrix * vec4(position,1.); vN = normalize(normalMatrix*normal); vV = normalize(-m.xyz); gl_Position = projectionMatrix * m; }',
+  fragmentShader: `uniform float t; varying vec3 vP; varying vec3 vN; varying vec3 vV;
+    float h(vec3 p){ p = fract(p*.3183099+.1); p *= 17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+    float n(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
+      return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }
+    float fbm(vec3 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*n(p); p*=2.03; a*=.5; } return s; }
+    void main(){ vec3 p = normalize(vP)*2.6; float w = fbm(p+vec3(0.,t*.06,0.)); float f = fbm(p*1.7+w*2.2-vec3(t*.05));
+      vec3 c = mix(vec3(.72,.17,.02), vec3(1.,.55,.12), smoothstep(.25,.6,f)); c = mix(c, vec3(1.,.93,.66), smoothstep(.55,.82,f));
+      float rim = 1.-max(dot(vN,vV),0.); c += vec3(1.,.5,.15)*pow(rim,2.2)*.75; gl_FragColor = vec4(pow(min(c, vec3(1.)), vec3(.9)), 1.); }`,
+}
+function SunBody({ r }) {
+  const mat = useRef()
+  const uniforms = useMemo(() => ({ t: { value: 0 } }), [])
+  useFrame((_, dt) => { if (mat.current) mat.current.uniforms.t.value += Math.min(dt, 0.1) })
+  return <mesh><sphereGeometry args={[r, 48, 32]} /><shaderMaterial ref={mat} uniforms={uniforms} {...SUN} /></mesh>
+}
+
+const AIR = { Earth: '#7db8ff', Venus: '#ffe2a8', Jupiter: '#f0c998', Saturn: '#f0dfb0', Mars: '#ff9a78' }
+/** Thin glow at the limb, the way an atmosphere scatters light. */
+function Air({ r, color }) {
+  const uniforms = useMemo(() => ({ c: { value: new THREE.Color(color) } }), [color])
+  return <mesh scale={1.14}><sphereGeometry args={[r, 32, 24]} /><shaderMaterial uniforms={uniforms} transparent depthWrite={false} side={THREE.BackSide} blending={THREE.AdditiveBlending}
+    vertexShader="varying vec3 vN; varying vec3 vV; void main(){ vec4 m = modelViewMatrix*vec4(position,1.); vN = normalize(normalMatrix*normal); vV = normalize(-m.xyz); gl_Position = projectionMatrix*m; }"
+    fragmentShader="uniform vec3 c; varying vec3 vN; varying vec3 vV; void main(){ float a = pow(max(0.,dot(-vN,vV))*1.9,3.); gl_FragColor = vec4(c, a*.55); }" /></mesh>
+}
+
+function Belt({ from, to, count }) {
+  const ref = useRef()
+  const points = useMemo(() => {
+    const a = new Float32Array(count * 3)
+    let seed = 7
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
+    for (let i = 0; i < count; i++) { const r = from + (to - from) * (rnd() + rnd()) / 2, k = rnd() * Math.PI * 2; a.set([Math.cos(k) * r, (rnd() - 0.5) * 0.18, Math.sin(k) * r], i * 3) }
+    return a
+  }, [from, to, count])
+  useFrame((_, dt) => { if (ref.current) ref.current.rotation.y += dt * 0.012 })
+  return <points ref={ref}><bufferGeometry><bufferAttribute attach="attributes-position" args={[points, 3]} /></bufferGeometry><pointsMaterial color="#cbb994" size={0.035} transparent opacity={0.65} depthWrite={false} /></points>
+}
+
 function Globe({ name, position, scale = 1, spin = 0.15, onPick, active, title }) {
   const ref = useRef()
   const [hover, setHover] = useState(false)
@@ -83,10 +123,11 @@ function Globe({ name, position, scale = 1, spin = 0.15, onPick, active, title }
       onClick={onPick && ((e) => { e.stopPropagation(); onPick(name) })}
       onPointerOver={onPick && ((e) => { e.stopPropagation(); setHover(true); document.body.style.cursor = 'pointer' })}
       onPointerOut={onPick && (() => { setHover(false); document.body.style.cursor = '' })}>
-      <mesh ref={ref} rotation={[0.2, 0, 0.1]}>
+      {name === 'Sun' ? <SunBody r={look.r} /> : <mesh ref={ref} rotation={[0.2, 0, 0.1]}>
         <sphereGeometry args={[look.r, 40, 28]} />
-        {name === 'Sun' ? <meshBasicMaterial map={map} toneMapped={false} /> : <meshStandardMaterial map={map} roughness={0.9} emissive={on ? GOLD : '#000'} emissiveIntensity={on ? 0.25 : 0} />}
-      </mesh>
+        <meshStandardMaterial map={map} roughness={0.9} emissive={on ? GOLD : '#000'} emissiveIntensity={on ? 0.25 : 0} />
+      </mesh>}
+      {AIR[name] && <Air r={look.r} color={AIR[name]} />}
       {name === 'Saturn' && <mesh rotation={[Math.PI / 2.3, 0.25, 0]}><ringGeometry args={[look.r * 1.35, look.r * 2.15, 64]} /><meshBasicMaterial color="#d9c591" side={THREE.DoubleSide} transparent opacity={0.55} /></mesh>}
       {onPick && <mesh visible={false}><sphereGeometry args={[Math.max(look.r * 1.6, 0.5), 8, 8]} /></mesh>}
       {title && <Tag text={title} position={[0, look.r + 0.4 / scale, 0]} size={0.46 / scale} color={on ? '#fff' : '#d9d4ee'} />}
@@ -101,20 +142,45 @@ function Glow({ color, scale, opacity = 1, position }) {
 
 const circle = (r, n = 160) => Array.from({ length: n + 1 }, (_, i) => at((i * 360) / n, r))
 
-/** The solar system with every planet at its true longitude for the given date. */
-function Orbits({ date, onPick, active, lang, showNames }) {
+const RADIUS = [2.1, 3, 4, 5.1, 7, 9]
+const YEAR = 365.25 * 864e5
+
+/** The solar system with every planet at its true longitude. A change of date is played as motion through the days between. */
+function Orbits({ date, onPick, active, lang, showNames, still }) {
   const list = useMemo(() => orbits(date), [date])
-  const radius = [2.1, 3, 4, 5.1, 7, 9]
+  const refs = useRef([]), shown = useRef(null), run = useRef(null)
+  const place = (when) => orbits(new Date(when)).forEach((p, i) => refs.current[i]?.position.set(...at(p.longitude, RADIUS[i])))
+  useEffect(() => {
+    const to = date.getTime()
+    if (still) { shown.current = to; place(to); return }
+    // The first view arrives through the last ten months; later changes travel at most four years, so nothing blurs.
+    let from = shown.current ?? to - YEAR * 0.85
+    if (Math.abs(to - from) > YEAR * 4) from = to - Math.sign(to - from) * YEAR * 4
+    run.current = { from, to, k: 0 }
+  }, [date, still])
+  useFrame((_, dt) => {
+    const r = run.current
+    if (!r) return
+    r.k = Math.min(1, r.k + Math.min(dt, 0.05) / 3.2)
+    const ease = 1 - (1 - r.k) ** 3
+    shown.current = r.from + (r.to - r.from) * ease
+    place(shown.current)
+    if (r.k === 1) run.current = null
+  })
   return (
     <group>
-      <Globe name="Sun" spin={0.05} onPick={onPick} active={active === 'Sun'} />
-      <Glow color="rgba(255,190,100,0.9)" scale={6} />
+      <Globe name="Sun" onPick={onPick} active={active === 'Sun'} />
+      <Glow color="rgba(255,176,84,0.95)" scale={7.5} />
+      <Glow color="rgba(255,140,60,0.5)" scale={13} opacity={0.35} />
       <pointLight intensity={62} decay={1.55} color="#ffe6bd" />
+      <Belt from={5.65} to={6.3} count={900} />
       {list.map((p, i) => (
         <group key={p.name}>
-          <Line points={circle(radius[i])} color={GOLD} lineWidth={1} transparent opacity={0.28} />
-          <Globe name={p.name} position={at(p.longitude, radius[i])} onPick={p.name === 'Earth' ? undefined : onPick} active={active === p.name}
-            title={showNames ? (p.name === 'Earth' ? (lang === 'hi' ? 'पृथ्वी' : 'Earth') : label(PLANETS[p.name], lang)) : undefined} />
+          <Line points={circle(RADIUS[i])} color={GOLD} lineWidth={1} transparent opacity={0.3} />
+          <group ref={(g) => { refs.current[i] = g }}>
+            <Globe name={p.name} position={[0, 0, 0]} onPick={p.name === 'Earth' ? undefined : onPick} active={active === p.name}
+              title={showNames ? (p.name === 'Earth' ? (lang === 'hi' ? 'पृथ्वी' : 'Earth') : label(PLANETS[p.name], lang)) : undefined} />
+          </group>
         </group>
       ))}
     </group>
@@ -200,12 +266,12 @@ export default function SkyScene({ mode = 'orbits', date, selected, onSelect = (
     <div ref={box} className="h-full w-full">
       <Canvas dpr={[1, small ? 1.5 : 1.75]} camera={{ fov: 42, near: 0.1, far: 200 }} frameloop={!visible ? 'never' : still ? 'demand' : 'always'} gl={{ antialias: !small, powerPreference: 'low-power' }} aria-hidden="true">
         <Frame hero={hero} />
-        <Stars radius={60} depth={40} count={small ? 1200 : 3200} factor={3.2} saturation={0.4} fade speed={still ? 0 : 0.6} />
+        <Stars radius={60} depth={40} count={small ? 1500 : 5200} factor={3.4} saturation={0.4} fade speed={still ? 0 : 0.6} />
         <Glow color="rgba(109,70,200,0.55)" scale={60} position={[-26, 6, -45]} opacity={0.55} />
         <Glow color="rgba(40,80,190,0.5)" scale={52} position={[28, -10, -48]} opacity={0.5} />
         <Glow color="rgba(200,130,120,0.4)" scale={26} position={[12, 16, -50]} opacity={0.35} />
         <Parallax enabled={hero && !still}>
-          {mode === 'orbits' ? <><ambientLight intensity={0.45} /><Orbits date={date} onPick={hero ? undefined : onSelect} active={selected} lang={lang} showNames={showNames} /></>
+          {mode === 'orbits' ? <><ambientLight intensity={0.45} /><Orbits date={date} onPick={hero ? undefined : onSelect} active={selected} lang={lang} showNames={showNames} still={still} /></>
             : <Wheel date={date} mode={mode} selected={selected} onSelect={onSelect} lang={lang} firstSign={firstSign} />}
         </Parallax>
         {!hero && <OrbitControls enablePan={false} enableZoom={false} minPolarAngle={0.2} maxPolarAngle={1.25} autoRotate={!still && selected == null} autoRotateSpeed={0.35} />}

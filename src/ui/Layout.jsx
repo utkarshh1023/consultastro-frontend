@@ -23,7 +23,7 @@ export default function Layout({ children }) {
   const more = [
     [t('Your chart', 'आपकी कुंडली'), [['/kundli', t('Kundli generator', 'कुंडली बनाएँ')], ['/dasha', t('Dasha analysis', 'दशा विश्लेषण')], ['/nakshatras', t('Nakshatras', 'नक्षत्र')], ['/planets', t('Navagraha', 'नवग्रह')], ['/compatibility', t('Marriage compatibility', 'विवाह मिलान')]]],
     [t('Guidance', 'मार्गदर्शन'), [['/career-astrology', t('Career', 'करियर')], ['/education-astrology', t('Education', 'शिक्षा')], ['/finance-astrology', t('Finance', 'धन')], ['/astrologers', t('Our astrologers', 'हमारे ज्योतिषी')], ['/pricing', t('Pricing', 'शुल्क')], ['/courses', t('Courses', 'पाठ्यक्रम')]]],
-    [t('Company', 'हमारे बारे में'), [['/about', t('About', 'परिचय')], ['/contact', t('Contact', 'संपर्क')], ['/faq', t('Questions', 'प्रश्न')], ['/privacy', t('Privacy policy', 'गोपनीयता')], ['/terms', t('Terms', 'शर्तें')]]],
+    [t('Company', 'हमारे बारे में'), [['/about', t('About', 'परिचय')], ['/contact', t('Contact', 'संपर्क')], ['/faq', t('Questions', 'प्रश्न')], ['/privacy', t('Privacy policy', 'गोपनीयता')], ['/terms', t('Terms', 'शर्तें')], ['/admin/login', t('Admin login', 'एडमिन लॉगिन')]]],
   ]
   const account = user ? [user.role === 'SUPER_ADMIN' ? '/admin' : '/dashboard', user.role === 'SUPER_ADMIN' ? t('Admin', 'एडमिन') : t('My account', 'मेरा खाता')] : ['/login', t('Sign in', 'साइन इन')]
   const social = Object.entries(site.social || {}).filter(([, v]) => /^https:\/\//.test(v))
@@ -39,11 +39,12 @@ export default function Layout({ children }) {
           </nav>
           <div className="ml-auto flex items-center gap-2 lg:ml-0">
             <button type="button" lang={lang === 'hi' ? 'en' : 'hi'} onClick={() => setLang(lang === 'hi' ? 'en' : 'hi')} className="min-h-11 rounded px-3 hover:text-gold">{lang === 'hi' ? 'English' : 'हिंदी'}</button>
+            {!user && <Link to="/admin/login" className="hidden px-2 py-2 hover:text-gold md:block">{t('Admin', 'एडमिन')}</Link>}
             <Button kind="line" size="sm" to={account[0]} className="hidden sm:inline-flex">{account[1]}</Button>
             <button type="button" className="grid size-11 place-items-center lg:hidden" aria-expanded={open} aria-controls="menu" aria-label={t('Menu', 'मेन्यू')} onClick={() => setOpenAt(open ? null : pathname)}>{open ? <X /> : <Menu />}</button>
           </div>
         </div>
-        {open && <nav id="menu" className="wrap max-h-[calc(100dvh-4.5rem)] overflow-auto border-t border-line py-4 lg:hidden">{[...nav, account, ...more[1][1], ...more[2][1]].map(([to, label]) => <NavLink key={to} to={to} className="block border-b border-line/60 py-3 text-lg">{label}</NavLink>)}</nav>}
+        {open && <nav id="menu" className="wrap max-h-[calc(100dvh-4.5rem)] overflow-auto border-t border-line py-4 lg:hidden">{[...nav, account, ...(user ? [] : [['/admin/login', t('Admin login', 'एडमिन लॉगिन')]]), ...more[1][1], ...more[2][1]].map(([to, label]) => <NavLink key={to} to={to} className="block border-b border-line/60 py-3 text-lg">{label}</NavLink>)}</nav>}
       </header>
       <main id="main" className="flex-1">{children}</main>
       <footer className="border-t border-line bg-ink">

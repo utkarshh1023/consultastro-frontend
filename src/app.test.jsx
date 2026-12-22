@@ -8,7 +8,7 @@ import { degrees, indiaDate, slugify } from './lib/format'
 import { lahiri } from './lib/jyotish'
 import { Prose } from './pages/Ai'
 import { Html } from './pages/Info'
-import { grahas } from './sky/positions'
+import { grahas, lagna, panchang } from './sky/positions'
 
 const planets = [{ name: 'Sun', sign: 4, degree: 10.5, nakshatra: 9, pada: 1 }, { name: 'Saturn', sign: 9, degree: 2, nakshatra: 20, pada: 2, retrograde: true }]
 
@@ -33,6 +33,13 @@ describe('sky positions', () => {
     for (const [name, sign, degree] of [['Sun', 3, 28 + 23 / 60], ['Moon', 1, 18 + 55 / 60], ['Saturn', 8, 26 + 8 / 60], ['Rahu', 9, 12 + 45 / 60]]) expect(Math.abs(at[name] - (sign * 30 + degree))).toBeLessThan(0.04)
     expect(lahiri(new Date('2000-01-01T12:00:00Z'))).toBeCloseTo(23.8571, 3)
   })
+})
+
+it('works out the panchang and the rising sign', () => {
+  // Swiss Ephemeris: Moon 48.92, Sun 118.39 sidereal, so 290.5 degrees apart; Virgo rising in Delhi.
+  const at = new Date('1990-08-15T05:00:00Z')
+  expect(panchang(at)).toMatchObject({ waxing: false, tithi: ['Dashami', 'दशमी'], nakshatra: 3, moonSign: 1, sunSign: 3 })
+  expect(Math.floor(lagna(at, 28.65195, 77.23149) / 30)).toBe(5)
 })
 
 describe('untrusted text', () => {

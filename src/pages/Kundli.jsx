@@ -20,6 +20,7 @@ function useChart() {
 export function KundliPage() {
   const { t, user, astrology } = useApp()
   const [ayanamsa, setAyanamsa] = useState('')
+  const [initial] = useState(() => { const d = new URLSearchParams(location.search).get('date'); return /^\d{4}-\d\d-\d\d$/.test(d || '') ? { ...emptyBirth, date: d } : emptyBirth })
   const q = useChart()
   const save = useMutation({ mutationFn: saveProfile, onSuccess: () => toast.success(t('Saved to your account', 'आपके खाते में सहेजा गया')), onError: (e) => toast.error(message(e)) })
   useSeo({ title: t('Free Kundli generator', 'निःशुल्क जन्म कुंडली'), description: 'Calculate a Vedic birth chart with houses, nakshatras, divisional charts and Vimshottari dasha.' })
@@ -29,7 +30,7 @@ export function KundliPage() {
       <div className="wrap py-12">
         {!q.data ? (
           <div className="mx-auto max-w-xl">
-            <BirthForm busy={q.isPending} action={t('Generate Kundli', 'कुंडली बनाएँ')} onSubmit={(birth) => q.mutate({ birth, ayanamsa: ayanamsa || astrology.defaultAyanamsa })}>
+            <BirthForm initial={initial} busy={q.isPending} action={t('Generate Kundli', 'कुंडली बनाएँ')} onSubmit={(birth) => q.mutate({ birth, ayanamsa: ayanamsa || astrology.defaultAyanamsa })}>
               <Select label={t('Ayanamsa', 'अयनांश')} hint={t('Leave this as it is unless your astrologer uses another.', 'न पता हो तो न बदलें।')} value={ayanamsa || astrology.defaultAyanamsa} onChange={(e) => setAyanamsa(e.target.value)} options={astrology.ayanamsas.map((a) => [a, AYANAMSA[a] || a])} />
             </BirthForm>
             {q.isError && <div className="mt-6"><Problem error={q.error} /></div>}

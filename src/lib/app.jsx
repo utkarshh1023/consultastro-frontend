@@ -17,7 +17,7 @@ export const FALLBACK = {
       title: 'Decode Your Destiny.', titleAccent: 'Understand Your Universe.', subtitle: 'Ancient Vedic Wisdom Meets Artificial Intelligence.', show3d: true,
       ctas: [{ label: 'Generate Your Kundli', to: '/kundli' }, { label: 'Explore AI Astrology', to: '/ai-astrology' }, { label: 'Book Expert Consultation', to: '/services' }],
     },
-    sections: ['explorer', 'services', 'stats', 'nakshatras', 'articles', 'testimonials', 'faq'].map((id) => ({ id, enabled: true })),
+    sections: ['today', 'explorer', 'services', 'stats', 'nakshatras', 'articles', 'testimonials', 'faq'].map((id) => ({ id, enabled: true })),
     stats: [], testimonials: [], faq: [], footerText: '',
   },
   seo: { titleSuffix: ' | consultASTRO', defaultDescription: 'Vedic Kundli, dasha and compatibility calculations with AI explanations and human consultations.', defaultImage: '', allowIndexing: true },

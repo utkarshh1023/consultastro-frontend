@@ -84,6 +84,18 @@ export function Status({ value, children }) {
   return <span className={cx('inline-block rounded px-2 text-[.95rem] whitespace-nowrap', t === 'leaf' ? 'bg-leaf/15 text-leaf' : t === 'rose' ? 'bg-rose/15 text-rose' : 'bg-gold/15 text-gold')}>{children || (value || '').toLowerCase().replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase())}</span>
 }
 
+/** A quarter of the zodiac wheel with its 27 nakshatra marks, set behind page titles. */
+function Wheel() {
+  const line = (deg, a, b) => { const r = (deg * Math.PI) / 180; return { x1: 300 + Math.cos(r) * a, y1: 300 + Math.sin(r) * a, x2: 300 + Math.cos(r) * b, y2: 300 + Math.sin(r) * b } }
+  return (
+    <svg viewBox="0 0 600 600" aria-hidden="true" className="absolute top-1/2 -right-40 size-[38rem] -translate-y-1/2 text-gold opacity-25 [mask-image:linear-gradient(to_left,black_20%,transparent_85%)]" fill="none" stroke="currentColor">
+      {[296, 250, 236, 150].map((r) => <circle key={r} cx="300" cy="300" r={r} />)}
+      {Array.from({ length: 12 }, (_, i) => <line key={i} {...line(i * 30, 150, 296)} />)}
+      {Array.from({ length: 108 }, (_, i) => <line key={i} {...line((i * 10) / 3, i % 4 ? 243 : 236, 250)} />)}
+    </svg>
+  )
+}
+
 export function PageHead({ title, children }) {
-  return <div className="border-b border-line bg-gradient-to-b from-dusk to-night"><div className="wrap py-14 md:py-20"><h1 className="max-w-4xl">{title}</h1>{children && <div className="mt-4 max-w-2xl text-lg text-haze">{children}</div>}</div></div>
+  return <div className="relative overflow-hidden border-b border-line bg-gradient-to-br from-dusk via-ink to-night"><Wheel /><div className="wrap relative py-14 md:py-20"><h1 className="max-w-3xl">{title}</h1>{children && <div className="mt-4 max-w-2xl text-lg text-haze">{children}</div>}</div></div>
 }
