@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { NavLink, Route, Routes } from 'react-router-dom'
+import { NavLink, Route, Routes, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { del, get, message, post, put } from '../../lib/api'
@@ -7,6 +7,7 @@ import { useApp, useSeo } from '../../lib/app'
 import { day, isFuture, money, rupees, when, words } from '../../lib/format'
 import { PLANETS, name } from '../../lib/jyotish'
 import { fromProfile, saveProfile, toRequest, useAstrologers } from '../../lib/data'
+import { usePay, usePaymentMethods } from '../../lib/pay'
 import BirthForm from '../../kundli/BirthForm'
 import KundliView from '../../kundli/KundliView'
 import { Button, Confirm, Dialog, Empty, Input, Load, Problem, Select, Status, cx } from '../../ui/kit'
@@ -94,12 +95,13 @@ function Bookings() {
   const services = useQuery({ queryKey: ['public', 'services'], queryFn: () => get('/services') })
   const cancel = useMutation({ mutationFn: (id) => post(`/me/bookings/${id}/cancel`), onSuccess: done(t('Booking cancelled', 'बुकिंग रद्द हुई')), onError: fail })
   const reschedule = useMutation({ mutationFn: () => post(`/me/bookings/${move.id}/reschedule`, slot), onSuccess: done(t('Booking moved', 'समय बदल गया')), onError: fail })
+  const go = useNavigate(), methods = usePaymentMethods(), { pay, paying } = usePay(() => go('/payment-result'))
   const bookable = (people.data || []).filter((a) => a.bookable)
   return (
     <div><h1 className="!text-4xl">{t('My bookings', 'मेरी बुकिंग')}</h1>
       <div className="mt-6"><Load q={q} empty={<Empty title={t('No bookings yet', 'अभी कोई बुकिंग नहीं')}><Button to="/services" className="mt-4">{t('See consultations', 'परामर्श देखें')}</Button></Empty>}>{(l) => l.map((b) => { const open = ['PENDING', 'CONFIRMED', 'NEEDS_RESCHEDULE'].includes(b.bookingStatus), service = services.data?.find((s) => s.title === b.serviceName); return (
         <div key={b.id} className="flex flex-wrap items-center justify-between gap-4 border-b border-line py-5"><div><b className="text-lg">{b.serviceName}</b> <span className="text-haze">#{b.id}</span><p>{b.startsAt ? `${when(b.startsAt, lang)}, ${b.astrologerName}` : t('Time to be arranged', 'समय तय होना है')}</p><p className="mt-1 flex gap-2"><Status value={b.bookingStatus} /><span className="text-haze">{rupees(b.price)}, {words(b.paymentStatus)}</span></p></div>
-          {open && <div className="flex gap-2">{b.paymentStatus !== 'PENDING' && bookable.length > 0 && service && <Button size="sm" kind="line" onClick={() => { setSlot(null); setMove({ ...b, serviceId: service.id }) }}>{t('Change time', 'समय बदलें')}</Button>}<Button size="sm" kind="danger" onClick={() => setAsk({ title: t('Cancel this booking?', 'बुकिंग रद्द करें?'), text: b.paymentStatus === 'PAID' ? t('Your refund will be reviewed under our refund policy.', 'धनवापसी नीति के अनुसार विचार होगा।') : t('The time will be released.', 'समय मुक्त हो जाएगा।'), action: t('Cancel booking', 'बुकिंग रद्द करें'), run: () => cancel.mutate(b.id) })}>{t('Cancel', 'रद्द करें')}</Button></div>}</div>) })}</Load></div>
+          {open && <div className="flex gap-2">{b.bookingStatus === 'PENDING' && b.paymentStatus === 'PENDING' && methods.data?.razorpay && <Button size="sm" busy={!!paying} onClick={() => pay({ bookingId: b.id, serviceName: b.serviceName }, 'RAZORPAY')}>{t('Pay now', 'अभी भुगतान करें')}</Button>}{b.paymentStatus !== 'PENDING' && bookable.length > 0 && service && <Button size="sm" kind="line" onClick={() => { setSlot(null); setMove({ ...b, serviceId: service.id }) }}>{t('Change time', 'समय बदलें')}</Button>}<Button size="sm" kind="danger" onClick={() => setAsk({ title: t('Cancel this booking?', 'बुकिंग रद्द करें?'), text: b.paymentStatus === 'PAID' ? t('Your refund will be reviewed under our refund policy.', 'धनवापसी नीति के अनुसार विचार होगा।') : t('The time will be released.', 'समय मुक्त हो जाएगा।'), action: t('Cancel booking', 'बुकिंग रद्द करें'), run: () => cancel.mutate(b.id) })}>{t('Cancel', 'रद्द करें')}</Button></div>}</div>) })}</Load></div>
       <Confirm ask={ask} onClose={() => setAsk(null)} />
       <Dialog open={!!move} onClose={() => setMove(null)} title={t('Choose a new time', 'नया समय चुनें')}>{move && <><SlotPicker serviceId={move.serviceId} astrologers={bookable} value={slot} onChange={setSlot} /><Button className="mt-5" disabled={!slot} busy={reschedule.isPending} onClick={() => reschedule.mutate()}>{t('Move booking', 'समय बदलें')}</Button></>}</Dialog>
     </div>

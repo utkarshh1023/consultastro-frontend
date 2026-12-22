@@ -57,9 +57,23 @@ function PaymentPanel({ id, close }) {
   </div> }}</Load><Confirm ask={ask} onClose={() => setAsk(null)} /></Dialog>
 }
 
+const RAZORPAY = {
+  OFF: ['Razorpay is off', 'Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to the server settings and restart it. Until then customers cannot pay online.'],
+  TEST: ['Razorpay is on, in test mode', 'The keys work. Payments are only simulated and no money moves.'],
+  LIVE: ['Razorpay is on', 'The keys work. Customers pay real money.'],
+  REJECTED: ['Razorpay refused the keys', 'Copy the key ID and secret again as one pair, then restart the server.'],
+  UNREACHABLE: ['Razorpay did not answer', 'The keys could not be checked. Reload this page in a minute.'],
+}
+function RazorpayState() {
+  const q = useAdmin('payments/setup')
+  if (!q.data) return null
+  const [title, text] = RAZORPAY[q.data.state], good = ['TEST', 'LIVE'].includes(q.data.state)
+  return <div className="panel mb-6 p-4"><p className={good ? 'font-semibold text-leaf' : 'font-semibold text-rose'}>{title}</p><p className="text-haze">{text}{good && !q.data.webhook && ' The webhook secret is not set: fine on your own computer, needed once the site is online.'}</p></div>
+}
+
 export function Payments() {
   const [open, setOpen] = useState(null)
-  return <><Title action={<Button kind="line" to="/admin/reports">Export</Button>}>Payments</Title><Listing path="payments" search="Name, email or reference" onOpen={(r) => setOpen(r.id)} filters={[['status', 'Status', ['CREATED', 'PENDING', 'SUCCESS', 'FAILED', 'REFUND_PENDING', 'PARTIALLY_REFUNDED', 'REFUNDED']], ['provider', 'Provider', ['RAZORPAY', 'STRIPE']], ['from', 'From', 'date'], ['to', 'To', 'date']]}
+  return <><Title action={<Button kind="line" to="/admin/reports">Export</Button>}>Payments</Title><RazorpayState /><Listing path="payments" search="Name, email or reference" onOpen={(r) => setOpen(r.id)} filters={[['status', 'Status', ['CREATED', 'PENDING', 'SUCCESS', 'FAILED', 'REFUND_PENDING', 'PARTIALLY_REFUNDED', 'REFUNDED']], ['provider', 'Provider', ['RAZORPAY', 'STRIPE']], ['from', 'From', 'date'], ['to', 'To', 'date']]}
     columns={[['Number', (r) => `#${r.id}`], ['Customer', (r) => r.fullName], ['Service', (r) => r.serviceName], ['Amount', (r) => money(r.amountMinor, r.currency)], ['Provider', (r) => words(r.provider)], ['Date', (r) => when(r.paidAt || r.createdAt)], ['Status', (r) => <Status value={r.status} />]]} />{open && <PaymentPanel id={open} close={() => setOpen(null)} />}</>
 }
 
