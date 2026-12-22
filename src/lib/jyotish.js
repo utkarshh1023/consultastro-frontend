@@ -27,7 +27,7 @@ export const PLANETS = {
 }
 for (const k in PLANETS) {
   const [en, hi, sa, short, shortHi, color, note, noteHi] = PLANETS[k]
-  PLANETS[k] = { en, hi, sa, short, shortHi, color, note, noteHi }
+  PLANETS[k] = { en, hi, sa, short, shortHi, color, tint: `var(--graha-${k}, ${color})`, note, noteHi } // tint follows the theme, color is fixed
 }
 
 export const NAKSHATRAS = [

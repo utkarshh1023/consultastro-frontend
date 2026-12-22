@@ -1,9 +1,9 @@
 import { lazy, Suspense, useState } from 'react'
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { BarChart3, Bell, Bot, CalendarDays, CreditCard, FileText, Globe2, Image, LayoutDashboard, LayoutTemplate, ListChecks, Menu, Moon, Newspaper, Orbit, PanelLeftClose, Percent, Search, Settings2, ShieldCheck, Sparkles, Sun, Users, UserStar } from 'lucide-react'
+import { BarChart3, Bell, Bot, CalendarDays, CreditCard, FileText, Globe2, Image, LayoutDashboard, LayoutTemplate, ListChecks, Menu, Newspaper, Orbit, PanelLeftClose, Percent, Search, Settings2, ShieldCheck, Sparkles, Users, UserStar } from 'lucide-react'
 import { useApp, useSeo } from '../../lib/app'
 import { Button, Loading, cx } from '../../ui/kit'
-import { Logo } from '../../ui/Layout'
+import { Logo, ThemeButton } from '../../ui/Layout'
 import Security from '../account/Security'
 
 const from = (load, key) => lazy(() => load().then((m) => ({ default: m[key] })))
@@ -18,17 +18,17 @@ const write = (k, v) => { try { localStorage.setItem(k, v ? '1' : '0') } catch {
 export default function Admin() {
   const { signOut, user } = useApp()
   const { pathname } = useLocation()
-  const [light, setLight] = useState(() => read('admin-light')), [slim, setSlim] = useState(() => read('admin-slim')), [open, setOpen] = useState(false)
+  const [slim, setSlim] = useState(() => read('admin-slim')), [open, setOpen] = useState(false)
   useSeo({ title: 'Admin', noindex: true })
   return (
-    <div className={cx('min-h-dvh lg:grid', light && 'light', slim ? 'lg:grid-cols-[4.5rem_minmax(0,1fr)]' : 'lg:grid-cols-[15.5rem_minmax(0,1fr)]')}>
+    <div className={cx('min-h-dvh lg:grid', slim ? 'lg:grid-cols-[4.5rem_minmax(0,1fr)]' : 'lg:grid-cols-[15.5rem_minmax(0,1fr)]')}>
       <aside className={cx('z-30 flex-col border-r border-line bg-ink lg:sticky lg:top-0 lg:flex lg:h-dvh', open ? 'fixed inset-0 flex' : 'hidden')}>
         <div className="flex h-16 items-center justify-between overflow-hidden px-4"><Logo className={cx('!text-xl', slim && 'lg:w-8 lg:overflow-hidden')} /><button type="button" className="p-2 lg:hidden" onClick={() => setOpen(false)} aria-label="Close menu"><PanelLeftClose /></button></div>
         <nav className="flex-1 overflow-y-auto px-2 pb-4" aria-label="Admin">{NAV.map(([to, label, Icon]) => <NavLink key={to} end={!to} to={`/admin${to && `/${to}`}`} title={label} onClick={() => setOpen(false)} className={({ isActive }) => cx('flex min-h-10 items-center gap-3 rounded-md px-3', isActive ? 'bg-dusk font-semibold text-gold' : 'text-haze hover:text-moon')}><Icon className="size-5 shrink-0" aria-hidden /><span className={cx(slim && 'lg:sr-only')}>{label}</span></NavLink>)}</nav>
         <button type="button" className="hidden border-t border-line p-4 text-left text-haze lg:block" onClick={() => { setSlim(!slim); write('admin-slim', !slim) }} aria-label={slim ? 'Expand menu' : 'Collapse menu'}><PanelLeftClose className={cx('size-5', slim && 'rotate-180')} /></button>
       </aside>
       <div className="min-w-0">
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-night px-5"><button type="button" className="p-2 lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu"><Menu /></button><span className="ml-auto hidden text-haze sm:block">{user.email}</span><button type="button" className="p-2" onClick={() => { setLight(!light); write('admin-light', !light) }} aria-label={light ? 'Use dark theme' : 'Use light theme'}>{light ? <Moon className="size-5" /> : <Sun className="size-5" />}</button><Button size="sm" kind="line" to="/"><Globe2 className="size-4" />View site</Button><Button size="sm" kind="line" onClick={signOut}>Sign out</Button></header>
+        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-night px-5"><button type="button" className="p-2 lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu"><Menu /></button><span className="ml-auto hidden text-haze sm:block">{user.email}</span><ThemeButton /><Button size="sm" kind="line" to="/"><Globe2 className="size-4" />View site</Button><Button size="sm" kind="line" onClick={signOut}>Sign out</Button></header>
         <main className="p-5 lg:p-8" key={pathname}><Suspense fallback={<Loading />}><Routes>
           <Route index element={<Overview />} /><Route path="dashboard" element={<Overview />} />
           <Route path="website" element={<P.Homepage />} /><Route path="pages" element={<P.Items type="pages" />} /><Route path="articles" element={<P.Items type="articles" />} />

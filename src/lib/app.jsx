@@ -8,6 +8,8 @@ export const useApp = () => useContext(Ctx)
 
 const readLang = () => { try { return localStorage.getItem('lang') === 'hi' ? 'hi' : 'en' } catch { return 'en' } }
 
+const readTheme = () => { try { return localStorage.getItem('theme') === 'light' ? 'light' : 'dark' } catch { return 'dark' } }
+
 /** What the site shows until the owner's settings arrive, or while the server is unreachable. */
 export const FALLBACK = {
   site: { brand: 'consultASTRO', email: '', phone: '', whatsapp: '', address: '', social: {}, flags: { ai: true, kundli: true, matching: true, booking: true }, bookingPolicy: '', refundPolicy: '' },
@@ -26,6 +28,7 @@ export const FALLBACK = {
 
 export function AppProvider({ children }) {
   const [lang, setLangState] = useState(readLang)
+  const [theme, setTheme] = useState(readTheme)
   const [user, setUser] = useState(undefined) // undefined: still checking
   const client = useQueryClient()
   const site = useQuery({ queryKey: ['site'], queryFn: () => get('/public/site'), staleTime: 60_000 })
@@ -36,6 +39,13 @@ export function AppProvider({ children }) {
   }, [])
   useEffect(() => { document.documentElement.lang = lang }, [lang])
 
+  useEffect(() => {
+    document.documentElement.classList.toggle('light', theme === 'light')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f3f6fd' : '#0a0e24')
+    try { localStorage.setItem('theme', theme) } catch { /* private mode */ }
+  }, [theme])
+
+  const toggleTheme = useCallback(() => setTheme((v) => (v === 'light' ? 'dark' : 'light')), [])
   const setLang = useCallback((l) => {
     setLangState(l)
     try { localStorage.setItem('lang', l) } catch { /* private mode */ }
@@ -49,9 +59,9 @@ export function AppProvider({ children }) {
   }, [client])
 
   const value = useMemo(() => ({
-    lang, setLang, t: (en, hi) => (lang === 'hi' && hi ? hi : en), user, setUser, enter, signOut,
+    lang, setLang, theme, toggleTheme, t: (en, hi) => (lang === 'hi' && hi ? hi : en), user, setUser, enter, signOut,
     ...FALLBACK, ...(site.data || {}), siteReady: !site.isPending,
-  }), [lang, setLang, user, enter, signOut, site.data, site.isPending])
+  }), [lang, setLang, theme, toggleTheme, user, enter, signOut, site.data, site.isPending])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 

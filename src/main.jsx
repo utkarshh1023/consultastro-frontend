@@ -17,7 +17,7 @@ createRoot(document.getElementById('root')).render(
     <QueryClientProvider client={client}>
       <BrowserRouter>
         <AppProvider><App /></AppProvider>
-        <Toaster position="top-center" toastOptions={{ duration: 5000, style: { background: '#1d1547', color: '#f1eef9', border: '1px solid #494b80' } }} />
+        <Toaster position="top-center" toastOptions={{ duration: 5000, style: { background: 'var(--color-ink)', color: 'var(--color-moon)', border: '1px solid var(--color-line)' } }} />
       </BrowserRouter>
     </QueryClientProvider>
   </StrictMode>,

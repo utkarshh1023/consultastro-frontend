@@ -1,17 +1,23 @@
 import { useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { Menu, X } from 'lucide-react'
+import { Menu, Moon, Sun, X } from 'lucide-react'
 import { useApp } from '../lib/app'
 import { Button, cx } from './kit'
 
 export function Logo({ className }) {
   const { site } = useApp()
   return (
-    <Link to="/" className={cx('flex items-center gap-3 font-display text-2xl', className)}>
+    <Link to="/" className={cx('flex items-center gap-2 font-display text-xl max-[350px]:text-base sm:gap-3 sm:text-2xl', className)}>
       {site.logoUrl ? <img src={site.logoUrl} alt="" className="h-9" /> : <svg viewBox="0 0 32 32" className="size-8 text-gold" aria-hidden><path d="M16 3 29 16 16 29 3 16Z M9.500 9.500 22.500 22.500 M22.500 9.500 9.500 22.500" fill="none" stroke="currentColor" strokeWidth="1.400" /></svg>}
       {site.brand}
     </Link>
   )
+}
+
+export function ThemeButton() {
+  const { theme, toggleTheme, t } = useApp()
+  const light = theme === 'light', label = light ? t('Use dark theme', 'डार्क थीम') : t('Use light theme', 'लाइट थीम'), Icon = light ? Moon : Sun
+  return <button type="button" onClick={toggleTheme} aria-label={label} title={label} className="grid size-11 shrink-0 place-items-center rounded hover:text-gold"><Icon className="size-5" aria-hidden /></button>
 }
 
 export default function Layout({ children }) {
@@ -30,15 +36,16 @@ export default function Layout({ children }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-gold focus:p-3 focus:text-night">{t('Skip to content', 'मुख्य सामग्री')}</a>
-      {homepage.banner?.enabled && homepage.banner.text && <div className="bg-gold px-4 py-2 text-center font-medium text-[#1a1330]">{homepage.banner.link ? <a href={homepage.banner.link} className="underline">{homepage.banner.text}</a> : homepage.banner.text}</div>}
+      {homepage.banner?.enabled && homepage.banner.text && <div className="bg-gold px-4 py-2 text-center font-medium text-night">{homepage.banner.link ? <a href={homepage.banner.link} className="underline">{homepage.banner.text}</a> : homepage.banner.text}</div>}
       <header className="sticky top-0 z-40 border-b border-line bg-night/90 backdrop-blur-md">
-        <div className="wrap flex h-18 items-center gap-8">
+        <div className="wrap flex h-18 items-center gap-2 lg:gap-8">
           <Logo />
           <nav className="ml-auto hidden items-center gap-7 lg:flex" aria-label={t('Main', 'मुख्य')}>
             {nav.map(([to, label]) => <NavLink key={to} to={to} className={({ isActive }) => cx('py-2', isActive ? 'text-gold' : 'hover:text-gold')}>{label}</NavLink>)}
           </nav>
-          <div className="ml-auto flex items-center gap-2 lg:ml-0">
-            <button type="button" lang={lang === 'hi' ? 'en' : 'hi'} onClick={() => setLang(lang === 'hi' ? 'en' : 'hi')} className="min-h-11 rounded px-3 hover:text-gold">{lang === 'hi' ? 'English' : 'हिंदी'}</button>
+          <div className="ml-auto flex items-center sm:gap-2 lg:ml-0">
+            <ThemeButton />
+            <button type="button" lang={lang === 'hi' ? 'en' : 'hi'} onClick={() => setLang(lang === 'hi' ? 'en' : 'hi')} className="min-h-11 rounded px-2 hover sm:px-3:text-gold">{lang === 'hi' ? 'English' : 'हिंदी'}</button>
             {!user && <Link to="/admin/login" className="hidden px-2 py-2 hover:text-gold md:block">{t('Admin', 'एडमिन')}</Link>}
             <Button kind="line" size="sm" to={account[0]} className="hidden sm:inline-flex">{account[1]}</Button>
             <button type="button" className="grid size-11 place-items-center lg:hidden" aria-expanded={open} aria-controls="menu" aria-label={t('Menu', 'मेन्यू')} onClick={() => setOpenAt(open ? null : pathname)}>{open ? <X /> : <Menu />}</button>

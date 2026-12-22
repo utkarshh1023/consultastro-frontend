@@ -14,7 +14,7 @@ export default function DashaTimeline({ dashas, birth, lang, t }) {
   const total = spans.at(-1).to - born, m = spans[maha]
   const Row = ({ p, on, onClick, open }) => (
     <button type="button" onClick={onClick} aria-expanded={open} className={cx('flex w-full items-center gap-3 rounded px-3 py-2 text-left', on ? 'bg-gold/15' : 'hover:bg-dusk')}>
-      <span className="size-3 shrink-0 rounded-full" style={{ background: PLANETS[p.lord].color }} />
+      <span className="size-3 shrink-0 rounded-full" style={{ background: PLANETS[p.lord].tint }} />
       <span className="w-20 font-medium">{name(PLANETS[p.lord], lang)}</span>
       <span className="text-haze">{day(p.start, lang)} {t('to', 'से')} {day(p.end, lang)}</span>
       {on && <span className="ml-auto text-gold">{t('Now', 'अभी')}</span>}
@@ -25,7 +25,7 @@ export default function DashaTimeline({ dashas, birth, lang, t }) {
       <div className="flex h-14 w-full overflow-hidden rounded-md" role="group" aria-label={t('Mahadasha timeline', 'महादशा समयरेखा')}>
         {spans.map((d, i) => (
           <button key={d.lord} type="button" onClick={() => { setMaha(i); setAntar(null) }} aria-pressed={maha === i} title={`${name(PLANETS[d.lord], lang)}: ${day(d.start, lang)} – ${day(d.end, lang)}`}
-            className={cx('relative grid min-w-0 place-items-center border-r border-night font-semibold text-night', maha === i ? 'opacity-100' : 'opacity-60 hover:opacity-85')} style={{ width: `${((d.to - d.from) / total) * 100}%`, background: PLANETS[d.lord].color }}>
+            className={cx('dasha relative grid min-w-0 place-items-center border-r border-night font-semibold text-night', maha === i ? 'opacity-100' : 'opacity-60 hover:opacity-85')} style={{ width: `${((d.to - d.from) / total) * 100}%`, background: PLANETS[d.lord].tint }}>
             <span className="truncate px-1 text-[.95rem]">{lang === 'hi' ? PLANETS[d.lord].shortHi : PLANETS[d.lord].short}</span>
           </button>
         ))}

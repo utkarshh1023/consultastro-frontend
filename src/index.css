@@ -55,17 +55,36 @@
   .prose td, .prose th { border: 1px solid var(--color-line); padding: .4em .7em; text-align: left; }
 }
 
-/* Light theme, used by the owner dashboard only. */
+/* Skies behind the 3D scene, and the headline set against them. */
+.sky-hero { background: radial-gradient(120% 90% at 78% 45%, #241a5c 0%, #120f38 38%, #0a0e24 72%); }
+.sky-well { background: radial-gradient(circle at 50% 50%, #2a1f63, #0a0e24 72%); }
+.sky-veil { background: linear-gradient(to top, var(--color-night), rgb(10 14 36 / .4), transparent); }
+.hero-title { background: linear-gradient(to bottom, #fff6df, #ecd6a4, #c39a52); background-clip: text; color: transparent; filter: drop-shadow(0 0 26px rgb(220 193 137 / .35)); }
+@media (min-width: 64rem) { .sky-veil { background: linear-gradient(to right, rgb(10 14 36 / .9), rgb(10 14 36 / .1), transparent); } }
+
+/* Light theme: the same sky at sunrise. */
 .light {
   color-scheme: light;
-  --color-night: #f5f4fa; --color-ink: #ffffff; --color-dusk: #ebe8f6; --color-gold: #7a5a16; --color-moon: #17143a; --color-haze: #57537a;
-  --color-line: #d8d5e8; --color-rose: #b3263a; --color-leaf: #1c7a4b;
-  background: var(--color-night); color: var(--color-moon);
+  --color-night: #f3f6fd; --color-ink: #ffffff; --color-dusk: #e2e8f9; --color-violet: #5a45b8; --color-gold: #8a5206; --color-moon: #161a45; --color-haze: #4c5178;
+  --color-line: #cdd5ec; --color-rose: #b3263a; --color-leaf: #17694a;
+  --chart-bg: #ffffff; --chart-line: #a8701c; --chart-lagna: #fdeccb; --chart-hover: #e2e8f9; --chart-faint: #5b6088; --chart-picked: #161a45;
+  --graha-Sun: #b45309; --graha-Moon: #525a80; --graha-Mars: #b8321c; --graha-Mercury: #17734b; --graha-Jupiter: #8a6100; --graha-Venus: #b02a6b; --graha-Saturn: #3547a8; --graha-Rahu: #6a3fb5; --graha-Ketu: #7d5038;
 }
-.light .btn-gold { background: #3b2f86; color: #fff; box-shadow: none; }
-.light .btn-gold:hover:not(:disabled) { background: #2d2369; }
-.light .btn-line { background: #fff; border-color: #b9b5d3; }
+.light .btn-gold { background: #2b2676; color: #fff; box-shadow: 0 8px 20px -10px rgb(43 38 118 / .6); }
+.light .btn-gold:hover:not(:disabled) { background: #1d1959; }
+.light .btn-line { background: rgb(255 255 255 / .75); border-color: #8d96c0; }
+.light .field { border-color: #8d96c0; }
+.light .field:focus { outline-color: rgb(138 82 6 / .3); }
+.light .bg-gold\/15 { background: #fdeccb; }
 .light .panel { background: #fff; }
+.light .sky-hero { background: radial-gradient(70% 75% at 73% 55%, #ffe3b0 0%, #ffd9c4 28%, #ebdcf0 52%, transparent 80%), linear-gradient(#cfe0fb, #f3f6fd); }
+@media (max-width: 63.99rem) { .light .sky-hero { background: radial-gradient(90% 34% at 50% 25%, #ffe9bf 0%, #ffdccb 40%, transparent 100%), linear-gradient(#cfe0fb, #f3f6fd 60%); } }
+.light .sky-well { background: radial-gradient(circle at 50% 50%, #fff1d3, #f6dfe0 38%, #d6e2fb 78%); }
+.light .sky-veil { background: linear-gradient(to top, var(--color-night), rgb(243 246 253 / .35), transparent); }
+@media (min-width: 64rem) { .light .sky-veil { background: linear-gradient(to right, rgb(243 246 253 / .8), rgb(243 246 253 / .25) 45%, transparent 65%); } }
+.light .dasha { opacity: .9; }
+.light .dasha[aria-pressed="true"] { opacity: 1; box-shadow: inset 0 -5px 0 var(--color-moon); }
+.light .hero-title { background: none; color: #1f1b5e; filter: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }

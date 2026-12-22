@@ -20,13 +20,13 @@ function Hero() {
   const [now] = useState(() => new Date())
   const date = useMemo(() => (picked ? new Date(`${picked}T12:00:00`) : now), [picked, now])
   return (
-    <section className="relative isolate min-h-[calc(100dvh-4.5rem)] overflow-hidden bg-[radial-gradient(120%_90%_at_78%_45%,#241a5c_0%,#120f38_38%,#0a0e24_72%)]">
+    <section className="relative isolate min-h-[calc(100dvh-4.5rem)] overflow-hidden sky-hero">
       {hero.backgroundUrl && <img src={hero.backgroundUrl} alt="" className="absolute inset-0 -z-10 size-full object-cover opacity-50" />}
       {hero.show3d && <div className="absolute inset-0 -z-10 max-lg:bottom-auto max-lg:h-[50dvh] max-lg:[mask-image:linear-gradient(black_62%,transparent)]"><Sky mode="orbits" hero date={date} lang={lang} /></div>}
-      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-night via-night/40 to-transparent lg:bg-gradient-to-r lg:from-night/90 lg:via-night/10" />
+      <div className="absolute inset-0 -z-10 sky-veil" />
       <div className="wrap flex min-h-[calc(100dvh-4.5rem)] flex-col justify-center py-10 max-lg:justify-end max-lg:pt-[42dvh]">
         <div className="max-w-[43rem]">
-          <h1 className="bg-gradient-to-b from-[#fff6df] via-[#ecd6a4] to-[#c39a52] bg-clip-text pb-2 text-transparent [filter:drop-shadow(0_0_26px_rgb(220_193_137/.35))] !text-[clamp(2.1rem,3.7vw,3.2rem)]">{h(hero.title)}<br />{h(hero.titleAccent)}</h1>
+          <h1 className="hero-title pb-2 !text-[clamp(2.1rem,3.7vw,3.2rem)]">{h(hero.title)}<br />{h(hero.titleAccent)}</h1>
           <p className="mt-4 text-xl">{h(hero.subtitle)}</p>
           <div className="mt-7 flex flex-wrap gap-3">{hero.ctas?.map((c, i) => <Button key={c.to + c.label} to={c.to} kind={i ? 'line' : 'gold'}>{h(c.label)}</Button>)}</div>
           {hero.show3d && (

@@ -1,11 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Line, OrbitControls, Stars } from '@react-three/drei'
 import * as THREE from 'three'
 import { NAKSHATRAS, PLANETS, SIGNS, name as label } from '../lib/jyotish'
 import { grahas, orbits } from './positions'
 
-const GOLD = '#dcc189'
+// Night adds light to a dark ground. By day the same marks are drawn in ink, because added light cannot show on a pale one.
+const NIGHT = { line: '#dcc189', tag: '#efe3c6', name: '#d9d4ee', picked: '#fff', onPicked: '#1a1330', parts: ['#191f52', '#2a1f63'], part: 0.7, belt: '#cbb994', orbit: 0.3, ambient: 0.45, wheel: 1.1, lamp: 62 }
+const DAY = { line: '#8a5206', tag: '#161a45', name: '#161a45', picked: '#161a45', onPicked: '#fff', parts: ['#ffffff', '#ccd8f6'], part: 0.72, belt: '#8a6a4c', orbit: 0.42, ambient: 1.5, wheel: 2, lamp: 48, day: true }
+const Look = createContext(NIGHT)
+const useLook = () => useContext(Look)
 const rad = (d) => (d * Math.PI) / 180
 const at = (lon, r, y = 0) => [Math.cos(rad(lon)) * r, y, -Math.sin(rad(lon)) * r]
 
@@ -53,7 +57,7 @@ function radial(stops) {
   return new THREE.CanvasTexture(c)
 }
 
-function Tag({ text, position, size = 0.42, color = GOLD, opacity = 1 }) {
+function Tag({ text, position, size = 0.42, color, opacity = 1 }) {
   const [map, ratio] = useMemo(() => {
     const c = document.createElement('canvas'), g = c.getContext('2d'), font = '500 56px Mukta, sans-serif'
     g.font = font
@@ -99,7 +103,7 @@ function Air({ r, color }) {
 }
 
 function Belt({ from, to, count }) {
-  const ref = useRef()
+  const ref = useRef(), { belt } = useLook()
   const points = useMemo(() => {
     const a = new Float32Array(count * 3)
     let seed = 7
@@ -108,11 +112,11 @@ function Belt({ from, to, count }) {
     return a
   }, [from, to, count])
   useFrame((_, dt) => { if (ref.current) ref.current.rotation.y += dt * 0.012 })
-  return <points ref={ref}><bufferGeometry><bufferAttribute attach="attributes-position" args={[points, 3]} /></bufferGeometry><pointsMaterial color="#cbb994" size={0.035} transparent opacity={0.65} depthWrite={false} /></points>
+  return <points ref={ref}><bufferGeometry><bufferAttribute attach="attributes-position" args={[points, 3]} /></bufferGeometry><pointsMaterial color={belt} size={0.035} transparent opacity={0.65} depthWrite={false} /></points>
 }
 
 function Globe({ name, position, scale = 1, spin = 0.15, onPick, active, title }) {
-  const ref = useRef()
+  const ref = useRef(), sky = useLook()
   const [hover, setHover] = useState(false)
   const look = LOOK[name], map = useMemo(() => surface(look, name.length * 3.7 + look.r), [look, name])
   useEffect(() => () => map.dispose(), [map])
@@ -125,19 +129,20 @@ function Globe({ name, position, scale = 1, spin = 0.15, onPick, active, title }
       onPointerOut={onPick && (() => { setHover(false); document.body.style.cursor = '' })}>
       {name === 'Sun' ? <SunBody r={look.r} /> : <mesh ref={ref} rotation={[0.2, 0, 0.1]}>
         <sphereGeometry args={[look.r, 40, 28]} />
-        <meshStandardMaterial map={map} roughness={0.9} emissive={on ? GOLD : '#000'} emissiveIntensity={on ? 0.25 : 0} />
+        <meshStandardMaterial map={map} roughness={0.9} emissive={on ? '#dcc189' : '#000'} emissiveIntensity={on ? 0.25 : 0} />
       </mesh>}
-      {AIR[name] && <Air r={look.r} color={AIR[name]} />}
+      {AIR[name] && !sky.day && <Air r={look.r} color={AIR[name]} />}
       {name === 'Saturn' && <mesh rotation={[Math.PI / 2.3, 0.25, 0]}><ringGeometry args={[look.r * 1.35, look.r * 2.15, 64]} /><meshBasicMaterial color="#d9c591" side={THREE.DoubleSide} transparent opacity={0.55} /></mesh>}
       {onPick && <mesh visible={false}><sphereGeometry args={[Math.max(look.r * 1.6, 0.5), 8, 8]} /></mesh>}
-      {title && <Tag text={title} position={[0, look.r + 0.4 / scale, 0]} size={0.46 / scale} color={on ? '#fff' : '#d9d4ee'} />}
+      {title && <Tag text={title} position={[0, look.r + 0.4 / scale, 0]} size={0.46 / scale} color={on ? sky.picked : sky.name} />}
     </group>
   )
 }
 
 function Glow({ color, scale, opacity = 1, position }) {
-  const map = useMemo(() => radial([[0, color], [0.25, color.replace(/[\d.]+\)$/, '0.35)')], [1, 'rgba(0,0,0,0)']]), [color])
-  return <sprite scale={scale} position={position}><spriteMaterial map={map} blending={THREE.AdditiveBlending} transparent opacity={opacity} depthWrite={false} /></sprite>
+  const { day } = useLook()
+  const map = useMemo(() => radial([[0, color], [0.25, color.replace(/[\d.]+\)$/, '0.35)')], [1, day ? color.replace(/[\d.]+\)$/, '0)') : 'rgba(0,0,0,0)']]), [color, day])
+  return <sprite scale={scale} position={position}><spriteMaterial map={map} blending={day ? THREE.NormalBlending : THREE.AdditiveBlending} transparent opacity={opacity} depthWrite={false} /></sprite>
 }
 
 const circle = (r, n = 160) => Array.from({ length: n + 1 }, (_, i) => at((i * 360) / n, r))
@@ -147,6 +152,7 @@ const YEAR = 365.25 * 864e5
 
 /** The solar system with every planet at its true longitude. A change of date is played as motion through the days between. */
 function Orbits({ date, onPick, active, lang, showNames, still }) {
+  const sky = useLook()
   const list = useMemo(() => orbits(date), [date])
   const refs = useRef([]), shown = useRef(null), run = useRef(null)
   const place = (when) => orbits(new Date(when)).forEach((p, i) => refs.current[i]?.position.set(...at(p.longitude, RADIUS[i])))
@@ -172,11 +178,11 @@ function Orbits({ date, onPick, active, lang, showNames, still }) {
       <Globe name="Sun" onPick={onPick} active={active === 'Sun'} />
       <Glow color="rgba(255,176,84,0.95)" scale={7.5} />
       <Glow color="rgba(255,140,60,0.5)" scale={13} opacity={0.35} />
-      <pointLight intensity={62} decay={1.55} color="#ffe6bd" />
+      <pointLight intensity={sky.lamp} decay={1.55} color="#ffe6bd" />
       <Belt from={5.65} to={6.3} count={900} />
       {list.map((p, i) => (
         <group key={p.name}>
-          <Line points={circle(RADIUS[i])} color={GOLD} lineWidth={1} transparent opacity={0.3} />
+          <Line points={circle(RADIUS[i])} color={sky.line} lineWidth={1} transparent opacity={sky.orbit} />
           <group ref={(g) => { refs.current[i] = g }}>
             <Globe name={p.name} position={[0, 0, 0]} onPick={p.name === 'Earth' ? undefined : onPick} active={active === p.name}
               title={showNames ? (p.name === 'Earth' ? (lang === 'hi' ? 'पृथ्वी' : 'Earth') : label(PLANETS[p.name], lang)) : undefined} />
@@ -189,26 +195,27 @@ function Orbits({ date, onPick, active, lang, showNames, still }) {
 
 /** Earth at the centre, the sidereal zodiac around it, and the nine grahas in the signs they occupy. */
 function Wheel({ date, mode, selected, onSelect, lang, firstSign = 0 }) {
+  const sky = useLook()
   const list = useMemo(() => grahas(date), [date])
   const parts = mode === 'nakshatras' ? 27 : 12, step = 360 / parts, inner = 5.2, outer = 6.7
   const names = mode === 'nakshatras' ? NAKSHATRAS.map((n) => label(n, lang)) : mode === 'houses' ? Array.from({ length: 12 }, (_, i) => String(((i - firstSign + 12) % 12) + 1)) : SIGNS.map((s) => label(s, lang))
   const picked = mode === 'houses' && selected != null ? (selected + firstSign) % 12 : selected
   return (
     <group>
-      <ambientLight intensity={1.1} />
+      <ambientLight intensity={sky.wheel} />
       <directionalLight position={[4, 8, 3]} intensity={2.2} color="#ffeccc" />
       <Globe name="Earth" />
-      {[inner, outer].map((r) => <Line key={r} points={circle(r)} color={GOLD} lineWidth={1.2} transparent opacity={0.6} />)}
+      {[inner, outer].map((r) => <Line key={r} points={circle(r)} color={sky.line} lineWidth={1.2} transparent opacity={0.6} />)}
       {names.map((n, i) => {
         const on = mode !== 'planets' && picked === i
         return (
           <group key={i}>
             <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} onClick={(e) => { e.stopPropagation(); onSelect(mode === 'houses' ? (i - firstSign + 12) % 12 : i) }}>
               <ringGeometry args={[inner, outer, 12, 1, rad(i * step), rad(step)]} />
-              <meshBasicMaterial color={on ? GOLD : i % 2 ? '#2a1f63' : '#191f52'} side={THREE.DoubleSide} transparent opacity={on ? 0.85 : 0.7} />
+              <meshBasicMaterial toneMapped={!sky.day} color={on ? sky.line : sky.parts[i % 2]} side={THREE.DoubleSide} transparent opacity={on ? 0.85 : sky.part} />
             </mesh>
-            <Line points={[at(i * step, inner), at(i * step, outer)]} color={GOLD} lineWidth={1} transparent opacity={0.5} />
-            {(parts === 12 || on || i % 3 === 0) && <Tag text={n} position={at((i + 0.5) * step, parts === 12 ? 5.95 : 7.4, 0.25)} size={parts === 12 ? 0.6 : 0.52} color={on && parts === 12 ? '#1a1330' : '#efe3c6'} />}
+            <Line points={[at(i * step, inner), at(i * step, outer)]} color={sky.line} lineWidth={1} transparent opacity={0.5} />
+            {(parts === 12 || on || i % 3 === 0) && <Tag text={n} position={at((i + 0.5) * step, parts === 12 ? 5.95 : 7.4, 0.25)} size={parts === 12 ? 0.6 : 0.52} color={on && parts === 12 ? sky.onPicked : sky.tag} />}
           </group>
         )
       })}
@@ -217,7 +224,7 @@ function Wheel({ date, mode, selected, onSelect, lang, firstSign = 0 }) {
         const on = mode === 'planets' && selected === p.name
         return (
           <group key={p.name}>
-            {(mode === 'planets' || on) && <Line points={[at(p.longitude, 0.4), at(p.longitude, inner)]} color={on ? '#fff' : PLANETS[p.name].color} lineWidth={on ? 2 : 1} transparent opacity={on ? 0.9 : 0.3} />}
+            {(mode === 'planets' || on) && <Line points={[at(p.longitude, 0.4), at(p.longitude, inner)]} color={on ? sky.picked : PLANETS[p.name].color} lineWidth={on ? 2 : 1} transparent opacity={on ? 0.9 : 0.3} />}
             <Globe name={p.name} position={at(p.longitude, r)} scale={p.name === 'Sun' ? 0.36 : p.name === 'Jupiter' || p.name === 'Saturn' ? 0.6 : 1.1} active={on} onPick={mode === 'planets' ? onSelect : undefined} title={mode === 'planets' ? label(PLANETS[p.name], lang) : undefined} />
           </group>
         )
@@ -253,7 +260,7 @@ function Frame({ hero }) {
   return null
 }
 
-export default function SkyScene({ mode = 'orbits', date, selected, onSelect = () => {}, lang = 'en', hero = false, still = false, firstSign, showNames = false }) {
+export default function SkyScene({ mode = 'orbits', date, selected, onSelect = () => {}, lang = 'en', hero = false, still = false, firstSign, showNames = false, light = false }) {
   const box = useRef()
   const [visible, setVisible] = useState(true)
   useEffect(() => {
@@ -261,19 +268,23 @@ export default function SkyScene({ mode = 'orbits', date, selected, onSelect = (
     io.observe(box.current)
     return () => { io.disconnect(); document.body.style.cursor = '' }
   }, [])
-  const small = window.innerWidth < 768
+  const small = window.innerWidth < 768, sky = light ? DAY : NIGHT
   return (
     <div ref={box} className="h-full w-full">
       <Canvas dpr={[1, small ? 1.5 : 1.75]} camera={{ fov: 42, near: 0.1, far: 200 }} frameloop={!visible ? 'never' : still ? 'demand' : 'always'} gl={{ antialias: !small, powerPreference: 'low-power' }} aria-hidden="true">
         <Frame hero={hero} />
-        <Stars radius={60} depth={40} count={small ? 1500 : 5200} factor={3.4} saturation={0.4} fade speed={still ? 0 : 0.6} />
-        <Glow color="rgba(109,70,200,0.55)" scale={60} position={[-26, 6, -45]} opacity={0.55} />
-        <Glow color="rgba(40,80,190,0.5)" scale={52} position={[28, -10, -48]} opacity={0.5} />
-        <Glow color="rgba(200,130,120,0.4)" scale={26} position={[12, 16, -50]} opacity={0.35} />
+        <Look.Provider value={sky}>
+        {!light && <>
+          <Stars radius={60} depth={40} count={small ? 1500 : 5200} factor={3.4} saturation={0.4} fade speed={still ? 0 : 0.6} />
+          <Glow color="rgba(109,70,200,0.55)" scale={60} position={[-26, 6, -45]} opacity={0.55} />
+          <Glow color="rgba(40,80,190,0.5)" scale={52} position={[28, -10, -48]} opacity={0.5} />
+          <Glow color="rgba(200,130,120,0.4)" scale={26} position={[12, 16, -50]} opacity={0.35} />
+        </>}
         <Parallax enabled={hero && !still}>
-          {mode === 'orbits' ? <><ambientLight intensity={0.45} /><Orbits date={date} onPick={hero ? undefined : onSelect} active={selected} lang={lang} showNames={showNames} still={still} /></>
+          {mode === 'orbits' ? <><ambientLight intensity={sky.ambient} /><Orbits date={date} onPick={hero ? undefined : onSelect} active={selected} lang={lang} showNames={showNames} still={still} /></>
             : <Wheel date={date} mode={mode} selected={selected} onSelect={onSelect} lang={lang} firstSign={firstSign} />}
         </Parallax>
+        </Look.Provider>
         {!hero && <OrbitControls enablePan={false} enableZoom={false} minPolarAngle={0.2} maxPolarAngle={1.25} autoRotate={!still && selected == null} autoRotateSpeed={0.35} />}
       </Canvas>
     </div>

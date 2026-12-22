@@ -44,6 +44,18 @@ try {
     await page.getByLabel('Choose from a list').selectOption({ label: 'Scorpio' })
     await page.getByText('Intense, private').waitFor()
   })
+  await step('light theme is remembered, dark comes back', async () => {
+    const isLight = () => page.evaluate(() => document.documentElement.classList.contains('light'))
+    await page.getByRole('button', { name: 'Use light theme' }).click()
+    await page.reload()
+    await page.getByRole('button', { name: 'Use dark theme' }).waitFor()
+    assert.equal(await isLight(), true)
+    await page.locator('canvas').first().waitFor()
+    await page.waitForTimeout(3500)
+    await shot(page, 'home-light')
+    await page.getByRole('button', { name: 'Use dark theme' }).click()
+    assert.equal(await isLight(), false)
+  })
   await step('register and generate a kundli', async () => {
     await page.goto(`${base}/register`)
     await page.getByLabel('Full name').fill('Asha Verma')

@@ -59,7 +59,7 @@ export default function KundliView({ chart, birth }) {
           <p className="mt-2 text-haze">{t('Select a planet to read its placement.', 'विवरण के लिए ग्रह चुनें।')}</p>
         </div>
         <div className="panel self-start p-6">
-          <h3 className="flex items-center gap-3 text-2xl"><span className="size-4 rounded-full" style={{ background: PLANETS[planet].color }} />{name(PLANETS[planet], lang)}</h3>
+          <h3 className="flex items-center gap-3 text-2xl"><span className="size-4 rounded-full" style={{ background: PLANETS[planet].tint }} />{name(PLANETS[planet], lang)}</h3>
           <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
             {[[t('Position', 'स्थिति'), `${name(SIGNS[p.sign], lang)} ${degrees(p.degree)}`], [t('House', 'भाव'), p.house], [t('Nakshatra', 'नक्षत्र'), `${name(NAKSHATRAS[p.nakshatra], lang)} ${p.pada}, ${t('lord', 'स्वामी')} ${name(PLANETS[p.nakshatraLord], lang)}`], [t('Sign lord', 'राशि स्वामी'), name(PLANETS[p.signLord], lang)], [t('Daily motion', 'दैनिक गति'), `${p.speed.toFixed(2)}°`], [t('Condition', 'अवस्था'), state(p) || t('Ordinary', 'सामान्य')]].map(([a, b]) => <div key={a} className="contents"><dt className="text-haze">{a}</dt><dd>{b}</dd></div>)}
           </dl>
@@ -88,7 +88,7 @@ export default function KundliView({ chart, birth }) {
 
       <div>
         <h2 className="text-2xl">{t('Today’s transits from your Moon', 'चंद्र राशि से आज का गोचर')}</h2>
-        <Load q={transits}>{(list) => <div className="mt-5 grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-5 lg:grid-cols-9">{list.map((x) => <div key={x.name} className="bg-night p-3 text-center"><div className="font-semibold" style={{ color: PLANETS[x.name].color }}>{name(PLANETS[x.name], lang)}</div><div>{name(SIGNS[x.sign], lang)}</div><div className="text-haze">{t('House', 'भाव')} {x.house}</div></div>)}</div>}</Load>
+        <Load q={transits}>{(list) => <div className="mt-5 grid grid-cols-3 gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-5 lg:grid-cols-9">{list.map((x) => <div key={x.name} className="bg-night p-3 text-center"><div className="font-semibold" style={{ color: PLANETS[x.name].tint }}>{name(PLANETS[x.name], lang)}</div><div>{name(SIGNS[x.sign], lang)}</div><div className="text-haze">{t('House', 'भाव')} {x.house}</div></div>)}</div>}</Load>
       </div>
       <p className={cx('border-t border-line pt-5 text-haze')}>{t(`Positions are calculated with the ${chart.ayanamsaName.toLowerCase()} ayanamsa (${chart.ayanamsa.toFixed(4)}°), whole-sign houses and the mean node, engine ${chart.engineVersion}. Meanings are traditional interpretation, not established science.`, `गणना ${chart.ayanamsaName} अयनांश (${chart.ayanamsa.toFixed(4)}°), संपूर्ण राशि भाव और मध्यम राहु से। अर्थ पारंपरिक मान्यता हैं, वैज्ञानिक तथ्य नहीं।`)}</p>
     </div>

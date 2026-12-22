@@ -5,7 +5,7 @@ import { message, post } from '../lib/api'
 import { useApp, useSeo } from '../lib/app'
 import Sky from '../sky/Sky'
 import { Button, Input, Loading } from '../ui/kit'
-import { Logo } from '../ui/Layout'
+import { Logo, ThemeButton } from '../ui/Layout'
 
 const Shell = ({ title, children }) => <div className="mx-auto w-full max-w-md px-5 py-14"><h1 className="mb-8 !text-4xl">{title}</h1>{children}</div>
 const homeOf = (u) => (u.role === 'SUPER_ADMIN' ? '/admin' : '/dashboard')
@@ -21,7 +21,7 @@ export function Login({ admin }) {
   if (user && m.isIdle) return <Navigate to={homeOf(user)} replace />
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
-      <div className="flex flex-col px-5 py-6 sm:px-12"><Logo />
+      <div className="flex flex-col px-5 py-6 sm:px-12"><div className="flex items-center justify-between"><Logo /><ThemeButton /></div>
         <div className="m-auto w-full max-w-md py-10">
           <h1 className="!text-4xl">{admin ? t('Admin login', 'एडमिन लॉगिन') : t('Sign in', 'साइन इन')}</h1>
           <p className="mt-2 mb-8 text-haze">{admin ? t('Only the owner’s account can open the dashboard.', 'डैशबोर्ड केवल मालिक के खाते से खुलता है।') : t('Your charts, bookings and conversations are waiting.', 'आपकी कुंडली, बुकिंग और बातचीत यहाँ मिलेंगी।')}</p>
@@ -36,7 +36,7 @@ export function Login({ admin }) {
           {!admin && <p className="mt-6 border-t border-line pt-5 text-haze">{t('Running the site?', 'साइट के मालिक हैं?')} <Link className="link" to="/admin/login">{t('Admin login', 'एडमिन लॉगिन')}</Link></p>}
         </div>
       </div>
-      <div className="relative hidden overflow-hidden border-l border-line bg-[radial-gradient(circle_at_50%_50%,#2a1f63,#0a0e24_72%)] lg:block"><div className="absolute inset-0"><Sky mode={admin ? 'houses' : 'planets'} lang={lang} onSelect={() => {}} /></div></div>
+      <div className="relative hidden overflow-hidden border-l border-line sky-well lg:block"><div className="absolute inset-0"><Sky mode={admin ? 'houses' : 'planets'} lang={lang} onSelect={() => {}} /></div></div>
     </div>
   )
 }
