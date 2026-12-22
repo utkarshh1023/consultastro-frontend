@@ -1,7 +1,8 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { get, post, refresh, setToken, whenSignedOut } from './api'
+import toast from 'react-hot-toast'
+import { AREA, get, logout, message, refresh, setSession, whenSignedOut } from './api'
 
 const Ctx = createContext(null)
 export const useApp = () => useContext(Ctx)
@@ -9,6 +10,8 @@ export const useApp = () => useContext(Ctx)
 const readLang = () => { try { return localStorage.getItem('lang') === 'hi' ? 'hi' : 'en' } catch { return 'en' } }
 
 const readTheme = () => { try { return localStorage.getItem('theme') === 'light' ? 'light' : 'dark' } catch { return 'dark' } }
+
+export const ownerHere = () => { try { return localStorage.getItem('owner') === '1' } catch { return false } }
 
 /** What the site shows until the owner's settings arrive, or while the server is unreachable. */
 export const FALLBACK = {
@@ -46,14 +49,17 @@ export function AppProvider({ children }) {
   }, [theme])
 
   const toggleTheme = useCallback(() => setTheme((v) => (v === 'light' ? 'dark' : 'light')), [])
+  // Lets the owner past the maintenance notice while the dashboard is signed in. It grants nothing: the server checks every request.
+  useEffect(() => { if (AREA === 'admin' && user !== undefined) try { localStorage.setItem('owner', user ? '1' : '') } catch { /* private mode */ } }, [user])
+
   const setLang = useCallback((l) => {
     setLangState(l)
     try { localStorage.setItem('lang', l) } catch { /* private mode */ }
   }, [])
-  const enter = useCallback((s) => { setToken(s.accessToken); setUser(s.user); return s.user }, [])
+  const enter = useCallback((s) => { setSession(s); setUser(s.user); return s.user }, [])
   const signOut = useCallback(async () => {
-    await post('/auth/logout').catch(() => {})
-    setToken(null)
+    try { await logout() } catch (e) { toast.error(message(e)); return } // the cookie is still there, so do not pretend
+    setSession(null)
     setUser(null)
     client.removeQueries({ predicate: (q) => q.queryKey[0] !== 'site' && q.queryKey[0] !== 'public' })
   }, [client])

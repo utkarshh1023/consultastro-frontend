@@ -1,24 +1,23 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
-import { message, post } from '../lib/api'
+import { login, message, post } from '../lib/api'
 import { useApp, useSeo } from '../lib/app'
 import Sky from '../sky/Sky'
 import { Button, Input, Loading } from '../ui/kit'
 import { Logo, ThemeButton } from '../ui/Layout'
 
 const Shell = ({ title, children }) => <div className="mx-auto w-full max-w-md px-5 py-14"><h1 className="mb-8 !text-4xl">{title}</h1>{children}</div>
-const homeOf = (u) => (u.role === 'SUPER_ADMIN' ? '/admin' : '/dashboard')
 
 export function Login({ admin }) {
   const { t, enter, user, lang } = useApp()
-  const go = useNavigate(), from = useLocation().state?.from || (admin ? '/admin' : null)
+  const go = useNavigate(), from = useLocation().state?.from || (admin ? '/admin' : '/dashboard')
   const [f, setF] = useState({ email: '', password: '', code: '' })
   useSeo({ title: admin ? t('Admin login', 'एडमिन लॉगिन') : t('Sign in', 'साइन इन'), noindex: true })
-  const m = useMutation({ mutationFn: () => post('/auth/login', f), onSuccess: (r) => { const u = enter(r); go(from && (u.role === 'SUPER_ADMIN' || !from.startsWith('/admin')) ? from : homeOf(u), { replace: true }) } })
+  const m = useMutation({ mutationFn: () => login(f), onSuccess: (r) => { enter(r); go(from, { replace: true }) } })
   const code = m.error?.response?.data?.code, totp = code === 'TOTP_REQUIRED' || code === 'TOTP_INVALID' || f.code
   if (user === undefined) return <Loading />
-  if (user && m.isIdle) return <Navigate to={homeOf(user)} replace />
+  if (user && m.isIdle) return <Navigate to={from} replace />
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
       <div className="flex flex-col px-5 py-6 sm:px-12"><div className="flex items-center justify-between"><Logo /><ThemeButton /></div>
@@ -29,7 +28,7 @@ export function Login({ admin }) {
             <Input label={t('Email', 'ईमेल')} type="email" autoComplete="username" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
             <Input label={t('Password', 'पासवर्ड')} type="password" autoComplete="current-password" required value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
             {totp && <Input label={t('6-digit code from your authenticator app', 'ऑथेंटिकेटर ऐप का 6 अंकों का कोड')} inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.replace(/\D/g, '') })} />}
-            {m.isError && code !== 'TOTP_REQUIRED' && <p role="alert" className="text-rose">{message(m.error)}</p>}
+            {m.isError && code !== 'TOTP_REQUIRED' && <p role="alert" className="text-rose">{message(m.error)}{code === 'WRONG_AREA' && <> <Link className="link" to={admin ? '/login' : '/admin/login'}>{admin ? t('Customer sign in', 'ग्राहक साइन इन') : t('Admin login', 'एडमिन लॉगिन')}</Link></>}</p>}
             <Button type="submit" busy={m.isPending} className="w-full">{admin ? t('Open dashboard', 'डैशबोर्ड खोलें') : t('Sign in', 'साइन इन')}</Button>
           </form>
           <p className="mt-6 flex justify-between gap-4">{admin ? <Link className="link" to="/login">{t('Customer sign in', 'ग्राहक साइन इन')}</Link> : <Link className="link" to="/register">{t('Create account', 'खाता बनाएँ')}</Link>}<Link className="link" to="/forgot-password">{t('Forgot password?', 'पासवर्ड भूल गए?')}</Link></p>
@@ -48,7 +47,8 @@ export function Register() {
   useSeo({ title: t('Create account', 'खाता बनाएँ'), noindex: true })
   const m = useMutation({ mutationFn: () => post('/auth/register', { ...f, language: lang }), onSuccess: (r) => { enter(r); go('/dashboard/birth-details', { replace: true }) } })
   const fields = m.error?.response?.data?.fields || {}, set = (k) => (e) => setF({ ...f, [k]: e.target.value })
-  if (user && m.isIdle) return <Navigate to={homeOf(user)} replace />
+  if (user === undefined) return <Loading />
+  if (user && m.isIdle) return <Navigate to="/dashboard" replace />
   return (
     <Shell title={t('Create your account', 'अपना खाता बनाएँ')}>
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); m.mutate() }}>

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
-import { useApp } from './lib/app'
+import { AREA, areaOf } from './lib/api'
+import { ownerHere, useApp } from './lib/app'
 import Layout from './ui/Layout'
 import { Loading } from './ui/kit'
 import Home from './pages/Home'
@@ -20,19 +21,21 @@ function Need({ role }) {
   const { pathname } = useLocation()
   if (user === undefined) return <Loading />
   if (!user) return <Navigate to={role ? '/admin/login' : '/login'} state={{ from: pathname }} replace />
-  if (role && user.role !== role) return <Navigate to="/dashboard" replace />
   return <Outlet />
 }
 
 function Public() {
-  const { site, user, siteReady } = useApp()
-  if (siteReady && site.maintenance && user?.role !== 'SUPER_ADMIN') return <main className="wrap grid min-h-dvh place-items-center text-center"><div><h1>{site.brand}</h1><p className="mt-4 text-lg text-haze">{site.maintenanceMessage || 'We are updating the site and will be back shortly.'}</p></div></main>
+  const { site, siteReady } = useApp()
+  if (siteReady && site.maintenance && !ownerHere()) return <main className="wrap grid min-h-dvh place-items-center text-center"><div><h1>{site.brand}</h1><p className="mt-4 text-lg text-haze">{site.maintenanceMessage || 'We are updating the site and will be back shortly.'}</p></div></main>
   return <Layout><Suspense fallback={<Loading />}><Outlet /></Suspense></Layout>
 }
 
 export default function App() {
   const { pathname, hash } = useLocation()
   useEffect(() => { if (!hash) window.scrollTo(0, 0) }, [pathname, hash])
+  const crossing = areaOf(pathname) !== AREA
+  useEffect(() => { if (crossing) window.location.reload() }, [crossing])
+  if (crossing) return <Loading />
   return (
     <Suspense fallback={<Loading />}>
       <Routes>

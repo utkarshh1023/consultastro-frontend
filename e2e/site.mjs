@@ -5,6 +5,7 @@ import { chromium } from 'playwright-core'
 
 const base = process.env.BASE_URL || 'http://localhost:4173', shots = process.env.SHOTS
 const owner = { email: process.env.OWNER_EMAIL || 'owner@example.com', password: process.env.OWNER_PASSWORD || 'Local-Owner-Test-42' }
+const customer = { email: `asha${Date.now()}@example.com`, password: 'sunrise-2026' }
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 const problems = []
 async function open(options) {
@@ -59,8 +60,8 @@ try {
   await step('register and generate a kundli', async () => {
     await page.goto(`${base}/register`)
     await page.getByLabel('Full name').fill('Asha Verma')
-    await page.getByLabel('Email').fill(`asha${Date.now()}@example.com`)
-    await page.getByLabel('Password').fill('sunrise-2026')
+    await page.getByLabel('Email').fill(customer.email)
+    await page.getByLabel('Password').fill(customer.password)
     await page.getByRole('button', { name: 'Create account' }).click()
     await page.waitForURL('**/dashboard/birth-details')
     await page.goto(`${base}/kundli`)
@@ -88,7 +89,7 @@ try {
     await page.getByText('Your running dasha').waitFor()
     await shot(page, 'dashboard')
     await page.goto(`${base}/admin`)
-    await page.waitForURL('**/dashboard')
+    await page.waitForURL('**/admin/login') // a customer session does not count here
   })
   await step('compatibility', async () => {
     await page.goto(`${base}/compatibility`)
@@ -125,6 +126,35 @@ try {
     await page.goto(`${base}/services`)
     await page.getByText('₹1,234').waitFor()
     await shot(page, 'services')
+  })
+  await step('customer and owner sign-ins stay apart in one browser', async () => {
+    const one = await open(), header = one.getByRole('banner')
+    const signIn = async (button, who) => { await one.getByLabel('Email').fill(who.email); await one.getByLabel('Password').fill(who.password); await one.getByRole('button', { name: button }).click() }
+    await one.goto(`${base}/admin/login`)
+    await signIn('Open dashboard', owner)
+    await one.getByRole('heading', { name: 'Overview' }).waitFor()
+    await one.getByRole('link', { name: 'View site' }).click()
+    await header.getByRole('link', { name: 'Sign in' }).waitFor() // the owner is an ordinary visitor on the public site
+    await one.goto(`${base}/ai-astrology`)
+    await one.getByRole('main').getByRole('link', { name: 'Sign in' }).click()
+    await signIn('Sign in', owner)
+    await one.getByRole('alert').getByText('owner’s account').or(one.getByRole('alert').getByText("owner's account")).waitFor()
+    assert.match(one.url(), /\/login$/)
+    await signIn('Sign in', customer)
+    await one.waitForURL('**/ai-astrology') // back where the person started
+    await one.getByLabel('Your question').waitFor()
+    await one.reload()
+    await header.getByRole('link', { name: 'My account' }).waitFor()
+    await one.goto(`${base}/admin`)
+    await one.getByRole('heading', { name: 'Overview' }).waitFor()
+    await one.getByRole('button', { name: 'Sign out' }).click()
+    await one.waitForURL('**/admin/login')
+    await signIn('Open dashboard', customer)
+    await one.getByRole('alert').getByText('customer account').waitFor()
+    await one.goto(base)
+    await header.getByRole('link', { name: 'My account' }).waitFor() // still signed in as the customer
+    await one.goBack()
+    await one.getByRole('heading', { name: 'Admin login' }).waitFor()
   })
   await step('astrologer hours open real slots; customer books one', async () => {
     await admin.getByRole('link', { name: 'Astrologers' }).click()

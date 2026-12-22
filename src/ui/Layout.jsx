@@ -31,7 +31,7 @@ export default function Layout({ children }) {
     [t('Guidance', 'मार्गदर्शन'), [['/career-astrology', t('Career', 'करियर')], ['/education-astrology', t('Education', 'शिक्षा')], ['/finance-astrology', t('Finance', 'धन')], ['/astrologers', t('Our astrologers', 'हमारे ज्योतिषी')], ['/pricing', t('Pricing', 'शुल्क')], ['/courses', t('Courses', 'पाठ्यक्रम')]]],
     [t('Company', 'हमारे बारे में'), [['/about', t('About', 'परिचय')], ['/contact', t('Contact', 'संपर्क')], ['/faq', t('Questions', 'प्रश्न')], ['/privacy', t('Privacy policy', 'गोपनीयता')], ['/terms', t('Terms', 'शर्तें')], ['/admin/login', t('Admin login', 'एडमिन लॉगिन')]]],
   ]
-  const account = user ? [user.role === 'SUPER_ADMIN' ? '/admin' : '/dashboard', user.role === 'SUPER_ADMIN' ? t('Admin', 'एडमिन') : t('My account', 'मेरा खाता')] : ['/login', t('Sign in', 'साइन इन')]
+  const account = user ? ['/dashboard', t('My account', 'मेरा खाता')] : ['/login', t('Sign in', 'साइन इन')]
   const social = Object.entries(site.social || {}).filter(([, v]) => /^https:\/\//.test(v))
   return (
     <div className="flex min-h-dvh flex-col">
