@@ -1,0 +1,31 @@
+# Proves that the iPhone app compiles and opens. It needs no Apple account, and its result cannot be installed on a real iPhone: see IOS_BUILD.md.
+name: iOS check
+on: { workflow_dispatch: }
+permissions: { contents: read }
+jobs:
+  simulator:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    env:
+      EXPO_NO_TELEMETRY: "1"
+      APP_ENV: production
+      EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
+      EXPO_PUBLIC_SITE_URL: ${{ vars.EXPO_PUBLIC_SITE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx expo prebuild --platform ios --no-install
+      - run: cd ios && pod install
+      - run: cd ios && xcodebuild -workspace consultASTRO.xcworkspace -scheme consultASTRO -configuration Release -sdk iphonesimulator -derivedDataPath build CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES -quiet
+      - name: Open it
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print(next(d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['name'].startswith('iPhone')))")
+          xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" ios/build/Build/Products/Release-iphonesimulator/consultASTRO.app
+          xcrun simctl launch "$UDID" com.consultastro.app; sleep 25
+          xcrun simctl io "$UDID" screenshot ios.png
+          xcrun simctl spawn "$UDID" launchctl list | grep -q com.consultastro.app
+      - uses: actions/upload-artifact@v4
+        with: { name: ios-simulator-screen, path: ios.png }

@@ -1,0 +1,102 @@
+# Builds the installable APK and the Play Store AAB, opens the APK on an Android emulator, and only then offers them for download.
+# Run it from the Actions tab. See ANDROID_BUILD.md.
+name: Android build
+on:
+  workflow_dispatch:
+    inputs:
+      signing:
+        description: "release = your own key (for customers and Google Play). test = a throwaway key (to try the app; must be uninstalled before a release version)."
+        type: choice
+        options: [test, release]
+        default: test
+permissions: { contents: read }
+concurrency: { group: android, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      EXPO_NO_TELEMETRY: "1"
+      APP_ENV: production
+      APP_BUILD_NUMBER: ${{ github.run_number }}
+      EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL }}
+      EXPO_PUBLIC_SITE_URL: ${{ vars.EXPO_PUBLIC_SITE_URL }}
+      EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+
+      - name: Is the server ready?
+        run: |
+          if [ -z "$EXPO_PUBLIC_API_URL" ]; then echo "::error::Add the repository variable EXPO_PUBLIC_API_URL (Settings > Secrets and variables > Actions > Variables)."; exit 1; fi
+          curl -fsS --retry 5 --retry-delay 10 --retry-all-errors -m 60 "${EXPO_PUBLIC_API_URL%/}/api/v1/public/health" | grep -q '"ok"' || { echo "::error::$EXPO_PUBLIC_API_URL does not answer like the v2 backend. Deploy it first."; exit 1; }
+
+      - run: npm ci
+      - run: npm run check
+
+      - name: Signing key
+        env:
+          MODE: ${{ inputs.signing }}
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          umask 077
+          if [ "$MODE" = release ]; then
+            [ -n "$KEYSTORE" ] || { echo "::error::A release needs the four ANDROID_ secrets. See ANDROID_BUILD.md."; exit 1; }
+            printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/key.jks"
+          else
+            STORE_PASSWORD=$(openssl rand -hex 16); KEY_PASSWORD=$STORE_PASSWORD; KEY_ALIAS=test
+            echo "::add-mask::$STORE_PASSWORD"
+            keytool -genkeypair -keystore "$RUNNER_TEMP/key.jks" -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" -alias test -keyalg RSA -keysize 2048 -validity 60 -dname "CN=consultASTRO test build"
+          fi
+          { echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/key.jks"; echo "ANDROID_KEYSTORE_PASSWORD=$STORE_PASSWORD"; echo "ANDROID_KEY_ALIAS=$KEY_ALIAS"; echo "ANDROID_KEY_PASSWORD=$KEY_PASSWORD"; } >> "$GITHUB_ENV"
+
+      - name: Firebase file for push notifications (optional)
+        env: { GOOGLE_SERVICES: "${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}" }
+        run: |
+          if [ -n "$GOOGLE_SERVICES" ]; then printf '%s' "$GOOGLE_SERVICES" | base64 -d > google-services.json; echo "GOOGLE_SERVICES_JSON=./google-services.json" >> "$GITHUB_ENV"
+          else echo "::warning::No Firebase file: this build cannot receive push notifications. Reminders set on the phone still work."; fi
+
+      - run: npx expo prebuild --platform android --no-install
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build
+        working-directory: android
+        run: ./gradlew :app:assembleRelease :app:bundleRelease -PreactNativeArchitectures=armeabi-v7a,arm64-v8a,x86_64 --no-daemon
+
+      - name: Name and verify
+        run: |
+          V=$(node -p "require('./package.json').version"); N="consultASTRO-$V-${{ github.run_number }}-${{ inputs.signing }}"
+          mkdir -p out && cp android/app/build/outputs/apk/release/app-release.apk "out/$N.apk" && cp android/app/build/outputs/bundle/release/app-release.aab "out/$N.aab"
+          T=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$T/apksigner" verify --print-certs "out/$N.apk" | tee out/signature.txt
+          "$T/aapt2" dump badging "out/$N.apk" | grep -E "^package|dkVersion|application-label:" | tee out/version.txt
+          (cd out && sha256sum *.apk *.aab > sha256.txt)
+          echo "APK=out/$N.apk" >> "$GITHUB_ENV"
+
+      - name: Let the emulator use the hardware
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Install and open it on Android
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: bash scripts/smoke-android.sh "$APK"
+
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: smoke-test, path: smoke, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v4
+        with: { name: "consultASTRO-android-${{ inputs.signing }}", path: out }
+      - name: Summary
+        run: |
+          { echo "### Ready to download"; echo "The APK was installed and opened on Android 14 before this message."; echo '```'; cat out/version.txt out/sha256.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
