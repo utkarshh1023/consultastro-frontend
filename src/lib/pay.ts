@@ -33,6 +33,10 @@ function razorpay(): Checkout {
  * closed after a payment: the result page then asks the server, which checks the signature and the amount.
  */
 export async function pay(bookingId: number, provider: 'RAZORPAY' | 'STRIPE', about: { brand: string; serviceName: string }): Promise<'finished' | 'closed'> {
+  if (process.env.EXPO_PUBLIC_DEMO === '1') { // no payment window opens and no money moves
+    await post('/__test/pay', { bookingId })
+    return 'finished'
+  }
   if (provider === 'STRIPE') {
     const { url } = await post<{ url: string }>('/payment/create-order', { ...ref(bookingId), provider })
     if (!/^https:\/\/([a-z0-9-]+\.)*stripe\.com\//.test(url)) throw new ApiError(0, 'BAD_ADDRESS', tr('The payment page address is not valid.', 'भुगतान पृष्ठ का पता सही नहीं है।'))

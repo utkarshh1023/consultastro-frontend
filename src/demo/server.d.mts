@@ -1,0 +1,1 @@
+export function createServer(tools: { content: unknown[]; cities: string[][]; sha: (s: string) => string; hmac: (s: string) => string; token: () => string }): (method: string, path: string, q: Record<string, string>, body: unknown, bearer?: string) => Promise<{ status: number; body?: unknown; lost?: boolean }>

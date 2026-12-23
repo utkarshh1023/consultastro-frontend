@@ -11,9 +11,9 @@ import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
-import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { SafeAreaInsetsContext, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { persistOptions, queryClient, watchDevice } from '@/lib/client'
-import { configProblem } from '@/lib/config'
+import { DEMO, configProblem } from '@/lib/config'
 import { useGuest } from '@/lib/guest'
 import { registerDevice, setUpNotifications, syncReminders, watchNotifications } from '@/lib/push'
 import { useBookings, useSite } from '@/lib/queries'
@@ -21,7 +21,7 @@ import { reportError, watchCrashes } from '@/lib/report'
 import { useSession } from '@/lib/session'
 import { useSettings, useT } from '@/lib/settings'
 import { Intro } from '@/ui/Intro'
-import { Empty, Toaster } from '@/ui/kit'
+import { Empty, T, Toaster } from '@/ui/kit'
 import { useTheme } from '@/ui/theme'
 
 SplashScreen.preventAutoHideAsync().catch(() => {})
@@ -47,6 +47,13 @@ function Maintenance({ children }: { children: React.ReactNode }) {
   return <View style={{ flex: 1, justifyContent: 'center', padding: 20, backgroundColor: c.night }}><Empty title={t('We will be back soon', 'हम जल्द लौटेंगे')} text={site.maintenanceMessage} /></View>
 }
 
+/** Sits above every page of the demo build, so nobody can take its bookings for real ones. */
+function DemoStrip({ children }: { children: React.ReactNode }) {
+  const edge = useSafeAreaInsets(), t = useT()
+  if (!DEMO) return <>{children}</>
+  return <><View style={{ paddingTop: edge.top + 3, paddingBottom: 4, paddingHorizontal: 12, backgroundColor: '#d6b36a' }}><T size="tiny" bold center color="#171022">{t('DEMO: no real bookings or payments', 'डेमो: असली बुकिंग या भुगतान नहीं')}</T></View><SafeAreaInsetsContext.Provider value={{ ...edge, top: 0 }}><View style={{ flex: 1 }}>{children}</View></SafeAreaInsetsContext.Provider></>
+}
+
 function App() {
   const c = useTheme()
   useEffect(() => { SystemUI.setBackgroundColorAsync(c.night).catch(() => {}) }, [c.night])
@@ -54,13 +61,13 @@ function App() {
   if (configProblem) return <View style={{ flex: 1, justifyContent: 'center', padding: 20, backgroundColor: c.night }}><Empty title="Not configured" text={configProblem} /></View>
   return (
     <View style={{ flex: 1, backgroundColor: c.night }}>
-      <StatusBar style={c.isDark ? 'light' : 'dark'} />
-      <Maintenance><Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.night }, animation: 'slide_from_right', gestureEnabled: true }}>
+      <StatusBar style={c.isDark && !DEMO ? 'light' : 'dark'} />
+      <DemoStrip><Maintenance><Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.night }, animation: 'slide_from_right', gestureEnabled: true }}>
         <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
         <Stack.Screen name="onboarding" options={{ animation: 'fade', gestureEnabled: false }} />
         <Stack.Screen name="auth" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="pay/[id]" options={{ gestureEnabled: false }} />
-      </Stack></Maintenance>
+      </Stack></Maintenance></DemoStrip>
       <Background />
       <Toaster />
     </View>

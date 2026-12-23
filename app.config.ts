@@ -2,12 +2,13 @@ import type { ExpoConfig } from 'expo/config'
 
 const site = process.env.EXPO_PUBLIC_SITE_URL ? new URL(process.env.EXPO_PUBLIC_SITE_URL).host : null
 const project = process.env.EAS_PROJECT_ID
+const demo = process.env.EXPO_PUBLIC_DEMO === '1' // a separate app, so it never blocks or replaces the real one
 const release = process.env.APP_ENV === 'production' || process.env.APP_ENV === 'preview'
 const api = process.env.EXPO_PUBLIC_API_URL ?? ''
-if (release && (!api.startsWith('https://') || api.includes('example.com'))) throw new Error('Set EXPO_PUBLIC_API_URL to your live https backend before building a release. An app without it cannot open anything.')
+if (release && !demo && (!api.startsWith('https://') || api.includes('example.com'))) throw new Error('Set EXPO_PUBLIC_API_URL to your live https backend before building a release. An app without it cannot open anything.')
 
 const config: ExpoConfig = {
-  name: 'consultASTRO',
+  name: demo ? 'consultASTRO Demo' : 'consultASTRO',
   slug: 'consultastro',
   owner: process.env.EXPO_OWNER,
   scheme: 'consultastro',
@@ -32,7 +33,7 @@ const config: ExpoConfig = {
     },
   },
   android: {
-    package: process.env.APP_ANDROID_PACKAGE || 'com.consultastro.app',
+    package: demo ? 'com.consultastro.app.demo' : process.env.APP_ANDROID_PACKAGE || 'com.consultastro.app',
     versionCode: Number(process.env.APP_BUILD_NUMBER || 1),
     adaptiveIcon: { foregroundImage: './assets/adaptive-foreground.png', monochromeImage: './assets/adaptive-monochrome.png', backgroundColor: '#0a0e24' },
     allowBackup: false, // sign-in tokens and guest booking keys must not leave the phone in a backup

@@ -25,6 +25,10 @@ export function query(params?: Record<string, unknown>) {
 
 /** The whole answer is read here, so a connection lost halfway through counts as lost and the time limit covers it too. */
 async function send(path: string, o: Options): Promise<{ status: number; text: string }> {
+  if (process.env.EXPO_PUBLIC_DEMO === '1') {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- inside the condition, so real releases do not contain it
+    return require('../demo/local').answer(path + query(o.params), o.method ?? 'GET', o.body, o.anonymous ? null : accessToken)
+  }
   const abort = new AbortController()
   const timer = setTimeout(() => abort.abort(), o.timeout ?? 20_000)
   try {

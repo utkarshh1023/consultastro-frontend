@@ -1,5 +1,7 @@
 # Android build
 
+**Three kinds of build.** `demo` needs no server: sample bookings and payments inside the app, a DEMO strip on every screen, installed as a separate app. `test` and `release` use your live server.
+
 ## A. GitHub Actions (free for public repositories, no Expo account)
 1. Put this folder in its own GitHub repository, for example `consultastro-mobile`.
 2. Settings > Secrets and variables > Actions > **Variables**: add `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_SITE_URL`.
