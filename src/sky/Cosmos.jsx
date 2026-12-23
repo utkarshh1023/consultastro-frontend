@@ -265,9 +265,9 @@ function Rig({ story, still, ready }) {
     eased.current = eased.current.map((x, i) => x + (mouse.current[i] - x) * Math.min(1, d * 2.2))
     let i = 0
     while (i < STOPS.length - 2 && p > STOPS[i + 1][0]) i++
-    const [a, A] = STOPS[i], [b, B] = STOPS[i + 1], k = smooth(a, b, p), tall = size.width / size.height < 1
+    const [a, A] = STOPS[i], [b, B] = STOPS[i + 1], k = smooth(a, b, p), tall = size.width / size.height < 1, squat = tall ? 1 : Math.max(1, (1.6 * size.height) / size.width) // a squarish window needs the sky further back, clear of the headline
     const far = (tall ? 1.62 + 0.42 * smooth(0.4, 0.62, p) : 1) * (1 + (1 - open) * 0.9)
-    camera.position.set(...A.map((x, j) => (x + (B[j] - x) * k) * far))
+    camera.position.set(...A.map((x, j) => (x + (B[j] - x) * k) * far * squat))
     camera.position.x += eased.current[0] * 2.6; camera.position.y -= eased.current[1] * 1.7
     camera.lookAt(0, 0, 0)
     camera.rotateZ((1 - open) * 0.35)
@@ -275,7 +275,7 @@ function Rig({ story, still, ready }) {
     if (shown.current !== key) { // keep the sphere clear of the words: right of them on wide screens, above them on phones
       shown.current = key
       if (tall) camera.setViewOffset(size.width, size.height, 0, size.height * 0.235, size.width, size.height)
-      else camera.setViewOffset(size.width, size.height, -size.width * 0.215, 0, size.width, size.height)
+      else camera.setViewOffset(size.width, size.height, -size.width * (squat > 1 ? 0.25 : 0.215), 0, size.width, size.height)
     }
   })
   return null

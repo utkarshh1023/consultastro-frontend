@@ -66,7 +66,7 @@ export default function Hero({ chapters }) {
         <div className="wrap relative flex min-h-svh flex-col justify-end pt-24 pb-8 lg:justify-center lg:pb-10">
           <div className="max-w-[54rem]">
             <Rise as="h1" text={[h(hero.title), h(hero.titleAccent)]} className="!text-[clamp(2.05rem,4.4vw,4.200rem)] !leading-[1.06]" />
-            <p className="mt-4 max-w-xl text-lg text-moon/90 sm:mt-6 sm:text-xl">{h(hero.subtitle)}</p>
+            <p className="mt-4 max-w-xl lg:max-xl:max-w-md text-lg text-moon/90 sm:mt-6 sm:text-xl">{h(hero.subtitle)}</p>
             <div className="pointer-events-auto mt-6 flex flex-wrap gap-3 sm:mt-8">{hero.ctas?.map((c, i) => <Magnet key={c.to + c.label}><Button to={c.to} kind={i ? 'line' : 'gold'} className="max-sm:!px-5 sm:!min-h-13 sm:!px-7">{h(c.label)}</Button></Magnet>)}</div>
           </div>
           {show && <div className="pointer-events-auto mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 max-sm:text-base sm:mt-9 lg:absolute lg:bottom-10">

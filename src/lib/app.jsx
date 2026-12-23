@@ -66,10 +66,10 @@ export function AppProvider({ children }) {
 
 /** Sets title and social tags for the current page, plus optional structured data. */
 export function useSeo({ title, description, image, canonical, noindex, jsonLd } = {}) {
-  const { seo } = useApp()
+  const { seo, site } = useApp(), brand = site.brand || 'consultASTRO'
   const ld = jsonLd ? JSON.stringify(jsonLd) : ''
   useEffect(() => {
-    document.title = title ? title + seo.titleSuffix : `consultASTRO${seo.titleSuffix}`
+    document.title = title ? title + seo.titleSuffix : `${brand} | Vedic Kundli, dasha and consultation`
     const tag = (sel, make, attr, value) => {
       let el = document.head.querySelector(sel)
       if (!value) { el?.remove(); return }
@@ -79,7 +79,7 @@ export function useSeo({ title, description, image, canonical, noindex, jsonLd }
     const meta = (key, name, value) => tag(`meta[${key}="${name}"]`, () => { const m = document.createElement('meta'); m.setAttribute(key, name); return m }, 'content', value)
     const text = description || seo.defaultDescription
     meta('name', 'description', text)
-    meta('property', 'og:title', title || 'consultASTRO')
+    meta('property', 'og:title', title || brand)
     meta('property', 'og:description', text)
     meta('property', 'og:image', image || seo.defaultImage)
     meta('name', 'robots', noindex || !seo.allowIndexing ? 'noindex' : '')
@@ -92,5 +92,5 @@ export function useSeo({ title, description, image, canonical, noindex, jsonLd }
       document.head.append(script)
     }
     return () => script?.remove()
-  }, [title, description, image, canonical, noindex, ld, seo])
+  }, [title, description, image, canonical, noindex, ld, seo, brand])
 }

@@ -72,16 +72,16 @@ export default function Layout({ children }) {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-gold focus:p-3 focus:text-night">{t('Skip to content', 'मुख्य सामग्री')}</a>
       {homepage.banner?.enabled && homepage.banner.text && <div className="bg-gold px-4 py-2 text-center font-medium text-night">{homepage.banner.link ? <a href={homepage.banner.link} className="underline">{homepage.banner.text}</a> : homepage.banner.text}</div>}
       <header className={cx('sticky top-0 z-40 border-b transition-[background-color,border-color] duration-300', top && !open ? 'border-transparent' : 'border-line bg-night/80 backdrop-blur-xl')}>
-        <div className="wrap flex h-18 items-center gap-2 lg:gap-8">
+        <div className="wrap flex h-18 items-center gap-2 lg:gap-5 xl:gap-8">
           <Logo />
-          <nav className="ml-auto hidden items-center gap-7 lg:flex" aria-label={t('Main', 'मुख्य')}>
+          <nav className="ml-auto hidden items-center gap-4 whitespace-nowrap lg:flex xl:gap-7" aria-label={t('Main', 'मुख्य')}>
             {nav.map(([to, label]) => <NavLink key={to} to={to} className={({ isActive }) => cx('relative py-2 after:absolute after:inset-x-0 after:bottom-0.5 after:h-px after:origin-left after:bg-gold after:transition-transform after:duration-300 hover:after:scale-x-100', isActive ? 'after:scale-x-100' : 'after:scale-x-0')}>{label}</NavLink>)}
           </nav>
           <div className="ml-auto flex items-center sm:gap-2 lg:ml-0">
             <ThemeButton />
             <button type="button" style={{ fontFamily: lang === 'hi' ? undefined : 'system-ui, sans-serif' }} lang={lang === 'hi' ? 'en' : 'hi'} onClick={() => setLang(lang === 'hi' ? 'en' : 'hi')} className="min-h-11 rounded px-2 hover:text-gold sm:px-3">{lang === 'hi' ? 'English' : 'हिंदी'}</button>
-            {!user && <Link to="/admin/login" className="hidden px-2 py-2 hover:text-gold md:block">{t('Admin', 'एडमिन')}</Link>}
-            <Button kind="line" size="sm" to={account[0]} className="hidden sm:inline-flex">{account[1]}</Button>
+            {!user && <Link to="/admin/login" className="hidden px-2 py-2 hover:text-gold md:block lg:max-xl:hidden">{t('Admin', 'एडमिन')}</Link>}
+            <Button kind="line" size="sm" to={account[0]} className="hidden shrink-0 whitespace-nowrap sm:inline-flex">{account[1]}</Button>
             <button type="button" className="grid size-11 place-items-center lg:hidden" aria-expanded={open} aria-controls="menu" aria-label={t('Menu', 'मेन्यू')} onClick={() => setOpenAt(open ? null : pathname)}>{open ? <X /> : <Menu />}</button>
           </div>
         </div>
