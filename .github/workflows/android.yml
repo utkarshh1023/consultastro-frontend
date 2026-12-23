@@ -40,6 +40,7 @@ jobs:
 
       - run: npm ci
       - run: npm run check
+        env: { EXPO_PUBLIC_DEMO: "", EXPO_PUBLIC_API_URL: "", EXPO_PUBLIC_SITE_URL: "" } # the tests expect the ordinary app
 
       - name: Signing key
         env:
