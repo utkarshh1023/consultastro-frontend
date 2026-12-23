@@ -4,9 +4,12 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import DOMPurify from 'dompurify'
 import { get, message, post } from '../lib/api'
 import { useApp, useSeo } from '../lib/app'
+import { useAstrologers } from '../lib/data'
 import { day } from '../lib/format'
 import { Area, Button, Empty, Input, Loading, PageHead } from '../ui/kit'
-import { FaqList } from './Home'
+import Astrolabe from '../ui/Astrolabe'
+import FaqList from '../ui/FaqList'
+import { Lift, Rise } from '../ui/motion'
 
 export function Html({ html }) {
   return <div className="prose" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(html, { FORBID_TAGS: ['style', 'form', 'input'], FORBID_ATTR: ['style'] }) }} />
@@ -20,10 +23,15 @@ export function CmsPage({ slug: fixed, title }) {
   useSeo({ title: p?.seoTitle || p?.title || title, description: p?.seoDescription || p?.excerpt, image: p?.ogImage || p?.coverUrl, canonical: p?.canonicalUrl, noindex: p?.noindex || q.isError })
   if (q.isPending) return <Loading />
   if (!p) return fixed ? <><PageHead title={title} /><Empty title={t('This page is being prepared', 'यह पेज तैयार हो रहा है')}><Button to="/contact" className="mt-4">{t('Ask us about it', 'हमसे पूछें')}</Button></Empty></> : <Missing />
-  return <><PageHead title={p.title}>{p.excerpt}</PageHead><div className="wrap py-12">{p.coverUrl && <img src={p.coverUrl} alt="" className="mb-8 max-h-96 w-full rounded-lg object-cover" />}<Html html={p.body} /><p className="mt-10 text-haze">{t('Updated', 'अद्यतन')} {day(p.updatedAt, lang)}</p></div></>
+  return <><PageHead title={p.title}>{p.excerpt}</PageHead><div className="wrap py-16">{p.coverUrl && <img src={p.coverUrl} alt="" className="mb-10 max-h-[30rem] w-full rounded-[1.6rem] object-cover" />}<Html html={p.body} /><p className="mt-10 text-haze">{t('Updated', 'अद्यतन')} {day(p.updatedAt, lang)}</p></div></>
 }
 
-export const About = () => <CmsPage slug="about" title="About consultASTRO" />
+export function About() {
+  const { t } = useApp()
+  const { data } = useAstrologers()
+  const facts = [[t('Calculated, then read', 'पहले गणना, फिर पठन'), t('Planet positions agree with Swiss Ephemeris reference values to within 0.02 degrees.', 'ग्रह स्थिति स्विस एफेमेरिस से 0.02 अंश के भीतर मेल खाती है।')], [t('AI that shows its facts', 'तथ्य दिखाने वाला AI'), t('It explains a finished chart and cannot move a planet.', 'AI पूरी कुंडली समझाता है, कोई ग्रह बदल नहीं सकता।')], [t('People for the hard questions', 'कठिन प्रश्नों के लिए ज्योतिषी'), t('Some things are better said to a person.', 'कुछ बातें किसी इंसान से कहना बेहतर है।')]]
+  return <><CmsPage slug="about" title="About consultASTRO" /><section className="wrap pb-20"><div className="grid gap-5 md:grid-cols-3">{facts.map(([a, b], i) => <Lift key={a} i={i} className="panel p-8"><h2 className="!text-2xl">{a}</h2><p className="mt-3 text-haze">{b}</p></Lift>)}</div><div className="mt-12 flex flex-wrap gap-3"><Button to="/kundli">{t('Make your Kundli', 'अपनी कुंडली बनाएँ')}</Button>{data?.length > 0 && <Button kind="line" to="/astrologers">{t('Meet our astrologers', 'ज्योतिषियों से मिलें')}</Button>}</div></section></>
+}
 
 export function Missing() {
   const { t } = useApp()
@@ -34,7 +42,10 @@ export function Missing() {
   useEffect(() => { if (to?.startsWith('https://')) location.replace(to) }, [to])
   if (q.isPending) return <Loading />
   if (to?.startsWith('/')) return <Navigate to={to} replace />
-  return <Empty title={t('We could not find that page', 'यह पेज नहीं मिला')}>{t('The address may have changed.', 'पता बदल गया होगा।')}<br /><Button to="/" className="mt-5">{t('Go to the home page', 'मुखपृष्ठ पर जाएँ')}</Button></Empty>
+  return (
+    <div className="relative -mt-18 grid min-h-[92svh] place-items-center overflow-hidden sky-well"><Astrolabe className="absolute top-1/2 left-1/2 size-[min(46rem,120vw)] -translate-x-1/2 -translate-y-1/2 opacity-60" />
+      <div className="wrap relative py-32 text-center"><Rise as="h1" text={t('We could not find that page', 'यह पेज नहीं मिला')} /><p className="mt-6 text-xl text-moon/85">{t('The address may have changed.', 'पता बदल गया होगा।')}</p><Button to="/" className="mt-9">{t('Go to the home page', 'मुखपृष्ठ पर जाएँ')}</Button></div></div>
+  )
 }
 
 export function Contact() {
@@ -47,15 +58,15 @@ export function Contact() {
   return (
     <>
       <PageHead title={t('Write to us', 'हमें लिखें')}>{t('About a booking, a payment or your chart. A person reads every message.', 'बुकिंग, भुगतान या कुंडली के बारे में। हर संदेश पढ़ा जाता है।')}</PageHead>
-      <div className="wrap grid gap-12 py-12 md:grid-cols-[1.4fr_1fr]">
+      <div className="wrap grid gap-12 py-16 md:grid-cols-[1.4fr_1fr]">
         {m.isSuccess ? <Empty title={t('Message received', 'संदेश मिल गया')}>{t('We will reply to', 'हम उत्तर देंगे')} {f.email}.</Empty> : (
-          <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); m.mutate() }}>
+          <form className="glass space-y-5 p-7 md:p-10" onSubmit={(e) => { e.preventDefault(); m.mutate() }}>
             <Input label={t('Name', 'नाम')} required maxLength={120} autoComplete="name" value={f.name} onChange={set('name')} /><Input label={t('Email', 'ईमेल')} type="email" required autoComplete="email" value={f.email} onChange={set('email')} />
             <Area label={t('Message', 'संदेश')} required maxLength={4000} rows={6} value={f.message} onChange={set('message')} />
             {m.isError && <p role="alert" className="text-rose">{message(m.error)}</p>}
             <Button type="submit" busy={m.isPending}>{t('Send message', 'संदेश भेजें')}</Button>
           </form>)}
-        <dl className="space-y-5">{ways.map(([a, href, b]) => <div key={a}><dt className="text-haze">{a}</dt><dd><a className="link text-lg" href={href}>{b}</a></dd></div>)}{site.address && <div><dt className="text-haze">{t('Address', 'पता')}</dt><dd className="whitespace-pre-line">{site.address}</dd></div>}</dl>
+        <dl className="space-y-7 md:pt-6">{ways.map(([a, href, b]) => <div key={a}><dt className="text-haze">{a}</dt><dd><a className="font-display text-2xl break-words hover:text-gold" href={href}>{b}</a></dd></div>)}{site.address && <div><dt className="text-haze">{t('Address', 'पता')}</dt><dd className="whitespace-pre-line">{site.address}</dd></div>}</dl>
       </div>
     </>
   )
@@ -71,7 +82,7 @@ export function Faq() {
   const { t, homepage } = useApp()
   const items = homepage.faq?.length ? homepage.faq : QUESTIONS.map(([q, a, qh, ah]) => ({ q: t(q, qh), a: t(a, ah) }))
   useSeo({ title: t('Questions', 'प्रश्न'), jsonLd: { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: items.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) } })
-  return <><PageHead title={t('Questions people ask', 'आम प्रश्न')} /><div className="wrap py-12"><FaqList items={items} /></div></>
+  return <><PageHead title={t('Questions people ask', 'आम प्रश्न')} /><div className="wrap py-16"><FaqList items={items} /></div></>
 }
 
 export function Courses() {
@@ -91,10 +102,10 @@ export function Topic({ id }) {
   useSeo({ title: t(...c.title), description: c.intro[0] })
   return (
     <>
-      <PageHead title={t(...c.title)}>{t(...c.intro)}</PageHead>
+      <PageHead title={t(...c.title)} planet={{ career: '#8f9bd8', education: '#8fd3ae', finance: '#e9c46a' }[id]}>{t(...c.intro)}</PageHead>
       <div className="wrap grid gap-14 py-14 lg:grid-cols-[1.4fr_1fr]">
-        <div><h2 className="text-2xl">{t('Where an astrologer looks', 'ज्योतिषी कहाँ देखते हैं')}</h2><dl className="mt-6">{c.look.map(([a, b, ah, bh]) => <div key={a} className="border-t border-line py-4"><dt className="font-display text-xl">{t(a, ah)}</dt><dd className="text-haze">{t(b, bh)}</dd></div>)}</dl></div>
-        <div className="space-y-4 self-start border-l-2 border-gold pl-8"><h2 className="text-2xl">{t('Try it on your own chart', 'अपनी कुंडली में देखें')}</h2><p className="text-haze">{t('Calculate your chart free, ask the AI, or talk it through with a person.', 'निःशुल्क कुंडली बनाएँ, AI से पूछें या ज्योतिषी से बात करें।')}</p><div className="flex flex-col items-start gap-3"><Button to="/kundli">{t('Generate Kundli', 'कुंडली बनाएँ')}</Button><Button kind="line" to="/ai-astrology">{t('Ask the AI', 'AI से पूछें')}</Button><Button kind="line" to="/services">{t('Book a consultation', 'परामर्श बुक करें')}</Button></div></div>
+        <div><h2 className="text-2xl">{t('Where an astrologer looks', 'ज्योतिषी कहाँ देखते हैं')}</h2><dl className="mt-8 grid gap-5 sm:grid-cols-2">{c.look.map(([a, b, ah, bh], i) => <Lift key={a} i={i} className="panel p-7"><dt className="font-display text-2xl">{t(a, ah)}</dt><dd className="mt-2 text-haze">{t(b, bh)}</dd></Lift>)}</dl></div>
+        <div className="glass space-y-4 self-start p-8 lg:sticky lg:top-24"><h2 className="text-2xl">{t('Try it on your own chart', 'अपनी कुंडली में देखें')}</h2><p className="text-haze">{t('Calculate your chart free, ask the AI, or talk it through with a person.', 'निःशुल्क कुंडली बनाएँ, AI से पूछें या ज्योतिषी से बात करें।')}</p><div className="flex flex-col items-start gap-3"><Button to="/kundli">{t('Generate Kundli', 'कुंडली बनाएँ')}</Button><Button kind="line" to="/ai-astrology">{t('Ask the AI', 'AI से पूछें')}</Button><Button kind="line" to="/services">{t('Book a consultation', 'परामर्श बुक करें')}</Button></div></div>
       </div>
     </>
   )

@@ -18,6 +18,7 @@ export const whenSignedOut = (fn) => { onSignedOut = fn }
 export function refresh() {
   refreshing ??= api.post('/auth/refresh', null, { skipRefresh: true, ...area })
     .then((r) => {
+      if (!r.data?.user) throw new Error('signed out') // 204: this browser holds no session
       // Someone else signed in from another tab: start over as them instead of sending this page's requests under their name.
       if (who && who !== r.data.user.id) { window.location.reload(); return new Promise(() => {}) }
       setSession(r.data)

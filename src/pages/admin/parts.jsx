@@ -13,13 +13,13 @@ export function useAct(fn, done, after) {
   return useMutation({ mutationFn: fn, onSuccess: (r) => { if (done) toast.success(done); cache.invalidateQueries({ queryKey: ['admin'] }); cache.invalidateQueries({ queryKey: ['public'] }); cache.invalidateQueries({ queryKey: ['site'] }); after?.(r) }, onError: (e) => toast.error(message(e)) })
 }
 
-export const Title = ({ children, action }) => <div className="mb-6 flex flex-wrap items-center justify-between gap-4"><h1 className="!text-3xl">{children}</h1>{action}</div>
+export const Title = ({ children, action }) => <div className="mb-8 flex flex-wrap items-center justify-between gap-4"><h1 className="!text-[2.6rem]">{children}</h1>{action}</div>
 
 export function Table({ rows, columns, onOpen, empty }) {
   if (!rows.length) return <div className="panel"><Empty title={empty || 'Nothing here yet'} /></div>
   return (
-    <div className="panel overflow-x-auto"><table className="w-full text-left"><thead><tr className="border-b border-line text-haze">{columns.map(([h]) => <th key={h} className="px-4 py-3 font-medium whitespace-nowrap">{h}</th>)}</tr></thead>
-      <tbody>{rows.map((r, i) => <tr key={r.id ?? i} className={cx('border-b border-line last:border-0', onOpen && 'cursor-pointer hover:bg-dusk/60')} onClick={onOpen && (() => onOpen(r))}>{columns.map(([h, cell], c) => <td key={h} className="px-4 py-3 align-top">{c === 0 && onOpen ? <button type="button" className="link text-left">{cell(r)}</button> : cell(r)}</td>)}</tr>)}</tbody></table></div>
+    <div className="panel overflow-x-auto"><table className="w-full text-left"><thead><tr className="border-b border-line bg-dusk/40 text-haze">{columns.map(([h]) => <th key={h} className="px-5 py-3 font-medium whitespace-nowrap">{h}</th>)}</tr></thead>
+      <tbody>{rows.map((r, i) => <tr key={r.id ?? i} className={cx('border-b border-line last:border-0', onOpen && 'cursor-pointer hover:bg-violet/12')} onClick={onOpen && (() => onOpen(r))}>{columns.map(([h, cell], c) => <td key={h} className="px-5 py-4 align-top">{c === 0 && onOpen ? <button type="button" className="link text-left">{cell(r)}</button> : cell(r)}</td>)}</tr>)}</tbody></table></div>
   )
 }
 
@@ -55,7 +55,7 @@ export function MediaPicker({ open, onClose, onPick }) {
 }
 
 export function UploadButton({ onFile, busy, accept = 'image/png,image/jpeg' }) {
-  return <label className={cx('btn btn-gold', busy && 'opacity-60')}>{busy ? 'Uploading…' : 'Upload a file'}<input type="file" className="sr-only" accept={accept} disabled={busy} onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (f.size > 5e6) toast.error('Files can be up to 5 MB'); else onFile(f) }} /></label>
+  return <label className={cx('btn btn-main', busy && 'opacity-60')}>{busy ? 'Uploading…' : 'Upload a file'}<input type="file" className="sr-only" accept={accept} disabled={busy} onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (f.size > 5e6) toast.error('Files can be up to 5 MB'); else onFile(f) }} /></label>
 }
 
 export function ImageField({ label, value, onChange }) {

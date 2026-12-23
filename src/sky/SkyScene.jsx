@@ -6,7 +6,7 @@ import { NAKSHATRAS, PLANETS, SIGNS, name as label } from '../lib/jyotish'
 import { grahas, orbits } from './positions'
 
 // Night adds light to a dark ground. By day the same marks are drawn in ink, because added light cannot show on a pale one.
-const NIGHT = { line: '#dcc189', tag: '#efe3c6', name: '#d9d4ee', picked: '#fff', onPicked: '#1a1330', parts: ['#191f52', '#2a1f63'], part: 0.7, belt: '#cbb994', orbit: 0.3, ambient: 0.45, wheel: 1.1, lamp: 62 }
+const NIGHT = { line: '#d6b36a', tag: '#efe3c6', name: '#d9d4ee', picked: '#fff', onPicked: '#1a1330', parts: ['#141b3d', '#251a5e'], part: 0.7, belt: '#cbb994', orbit: 0.3, ambient: 0.45, wheel: 1.1, lamp: 62 }
 const DAY = { line: '#8a5206', tag: '#161a45', name: '#161a45', picked: '#161a45', onPicked: '#fff', parts: ['#ffffff', '#ccd8f6'], part: 0.72, belt: '#8a6a4c', orbit: 0.42, ambient: 1.5, wheel: 2, lamp: 48, day: true }
 const Look = createContext(NIGHT)
 const useLook = () => useContext(Look)
@@ -59,7 +59,7 @@ function radial(stops) {
 
 function Tag({ text, position, size = 0.42, color, opacity = 1 }) {
   const [map, ratio] = useMemo(() => {
-    const c = document.createElement('canvas'), g = c.getContext('2d'), font = '500 56px Mukta, sans-serif'
+    const c = document.createElement('canvas'), g = c.getContext('2d'), font = '500 56px "Anek Devanagari Variable", sans-serif'
     g.font = font
     c.width = Math.ceil(g.measureText(text).width) + 24
     c.height = 84
@@ -129,7 +129,7 @@ function Globe({ name, position, scale = 1, spin = 0.15, onPick, active, title }
       onPointerOut={onPick && (() => { setHover(false); document.body.style.cursor = '' })}>
       {name === 'Sun' ? <SunBody r={look.r} /> : <mesh ref={ref} rotation={[0.2, 0, 0.1]}>
         <sphereGeometry args={[look.r, 40, 28]} />
-        <meshStandardMaterial map={map} roughness={0.9} emissive={on ? '#dcc189' : '#000'} emissiveIntensity={on ? 0.25 : 0} />
+        <meshStandardMaterial map={map} roughness={0.9} emissive={on ? '#d6b36a' : '#000'} emissiveIntensity={on ? 0.25 : 0} />
       </mesh>}
       {AIR[name] && !sky.day && <Air r={look.r} color={AIR[name]} />}
       {name === 'Saturn' && <mesh rotation={[Math.PI / 2.3, 0.25, 0]}><ringGeometry args={[look.r * 1.35, look.r * 2.15, 64]} /><meshBasicMaterial color="#d9c591" side={THREE.DoubleSide} transparent opacity={0.55} /></mesh>}

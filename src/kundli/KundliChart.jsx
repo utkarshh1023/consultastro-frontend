@@ -36,8 +36,8 @@ export default function KundliChart({ style = 'north', lagna, planets, lang = 'e
     return parts.join(', ')
   }
   return (
-    <svg id={id} viewBox="-2 -2 404 404" className="w-full" role="img" aria-label={title} fontFamily="Mukta, sans-serif">
-      <rect width="400" height="400" fill="var(--chart-bg, #11153a)" />
+    <svg id={id} viewBox="-2 -2 404 404" className="w-full" role="img" aria-label={title} fontFamily="'Anek Devanagari Variable', sans-serif">
+      <rect width="400" height="400" fill="var(--chart-bg, #0e1430)" />
       {list.map((c) => {
         const here = planets.filter((p) => p.sign === c.sign)
         const rows = []
@@ -46,11 +46,11 @@ export default function KundliChart({ style = 'north', lagna, planets, lang = 'e
         const isLagna = c.house === 1
         return (
           <g key={c.sign} onMouseEnter={() => setHover(c)} onMouseLeave={() => setHover(null)}>
-            <polygon points={c.poly} fill={hover?.sign === c.sign ? 'var(--chart-hover, #2a1f63)' : isLagna ? 'var(--chart-lagna, #1d1547)' : 'transparent'} stroke="var(--chart-line, #dcc189)" strokeWidth="1.4" strokeLinejoin="round">
+            <polygon points={c.poly} fill={hover?.sign === c.sign ? 'var(--chart-hover, #2a1f63)' : isLagna ? 'var(--chart-lagna, #241a52)' : 'transparent'} stroke="var(--chart-line, #d6b36a)" strokeWidth="1.4" strokeLinejoin="round">
               <title>{`${lang === 'hi' ? 'भाव' : 'House'} ${c.house}: ${name(SIGNS[c.sign], lang)}. ${lang === 'hi' ? HOUSES[c.house - 1].noteHi : HOUSES[c.house - 1].note}`}</title>
             </polygon>
-            {style === 'north' ? <text x={c.nx} y={c.ny} textAnchor="middle" fontSize="14" fill="var(--chart-faint, #aaa6c8)" pointerEvents="none">{c.sign + 1}</text>
-              : <text x={c.x} y={c.y - (style === 'south' ? 34 : 24)} textAnchor="middle" fontSize="11" fill="var(--chart-faint, #aaa6c8)" pointerEvents="none">{name(SIGNS[c.sign], lang)}{isLagna ? (lang === 'hi' ? ' (ल)' : ' (Asc)') : ''}</text>}
+            {style === 'north' ? <text x={c.nx} y={c.ny} textAnchor="middle" fontSize="14" fill="var(--chart-faint, #a9adc6)" pointerEvents="none">{c.sign + 1}</text>
+              : <text x={c.x} y={c.y - (style === 'south' ? 34 : 24)} textAnchor="middle" fontSize="11" fill="var(--chart-faint, #a9adc6)" pointerEvents="none">{name(SIGNS[c.sign], lang)}{isLagna ? (lang === 'hi' ? ' (ल)' : ' (Asc)') : ''}</text>}
             {rows.map((row, r) => row.map((p, i) => {
               const x = c.x + (i - (row.length - 1) / 2) * (size * 1.75), y = c.y + (r - (rows.length - 1) / 2) * (size + 3) + 5
               const chosen = selected === p.name
@@ -64,7 +64,7 @@ export default function KundliChart({ style = 'north', lagna, planets, lang = 'e
           </g>
         )
       })}
-      <rect width="400" height="400" fill="none" stroke="var(--chart-line, #dcc189)" strokeWidth="2.5" pointerEvents="none" />
+      <rect width="400" height="400" fill="none" stroke="var(--chart-line, #d6b36a)" strokeWidth="2.5" pointerEvents="none" />
     </svg>
   )
 }

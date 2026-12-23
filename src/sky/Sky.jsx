@@ -1,22 +1,11 @@
 import { Component, lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useApp } from '../lib/app'
+import { canRender } from './support'
 import { PLANETS, SIGNS, name } from '../lib/jyotish'
 
 const Scene = lazy(() => import('./SkyScene'))
 
 const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-let gl
-function canRender() {
-  if (gl === undefined) {
-    try {
-      const c = document.createElement('canvas').getContext('webgl2')
-      gl = !!c && (navigator.deviceMemory ?? 4) >= 2
-      c?.getExtension('WEBGL_lose_context')?.loseContext()
-    } catch { gl = false }
-  }
-  return gl
-}
-
 /** Flat version of the same sky, for devices without WebGL and while the 3D code loads. */
 export function FlatSky({ date, lang, selected }) {
   const [list, setList] = useState([])

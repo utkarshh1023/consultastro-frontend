@@ -1,15 +1,20 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { get } from '../lib/api'
 import { useApp, useSeo } from '../lib/app'
 import { day } from '../lib/format'
 import { NAKSHATRAS, PLANETS, SIGNS, name } from '../lib/jyotish'
+import { ArticleCard } from '../ui/cards'
+import { Lift, Rise } from '../ui/motion'
+import Explorer from './home/Explorer'
 import { Button, Empty, Load, Loading, PageHead, cx } from '../ui/kit'
 import { Html, Missing } from './Info'
 
+const CHIP = 'min-h-11 rounded-full border border-line px-5 transition-colors hover:border-iris', ON = '!border-gold bg-gold/15 text-gold'
+
 export function Articles() {
-  const { t, lang } = useApp()
+  const { t } = useApp()
   const [p, setP] = useSearchParams()
   const [text, setText] = useState(p.get('q') || '')
   const page = Number(p.get('page')) || 0, category = p.get('category') || '', tag = p.get('tag') || ''
@@ -18,16 +23,27 @@ export function Articles() {
   useSeo({ title: t('Astrology articles', 'ज्योतिष लेख'), canonical: page || p.get('q') || tag ? undefined : `${location.origin}/articles` })
   return (
     <>
-      <PageHead title={t('Learn Jyotish, one idea at a time', 'ज्योतिष सीखें, एक-एक विचार')}>
-        <form className="mt-2 flex gap-2" role="search" onSubmit={(e) => { e.preventDefault(); go({ q: text.trim() }) }}><input className="field" aria-label={t('Search articles', 'लेख खोजें')} placeholder={t('Search articles', 'लेख खोजें')} value={text} onChange={(e) => setText(e.target.value)} /><Button type="submit">{t('Search', 'खोजें')}</Button></form>
+      <PageHead kind="stars" title={t('Learn Jyotish, one idea at a time', 'ज्योतिष सीखें, एक-एक विचार')}>
+        <form className="mt-3 flex max-w-lg gap-2" role="search" onSubmit={(e) => { e.preventDefault(); go({ q: text.trim() }) }}><input className="field" aria-label={t('Search articles', 'लेख खोजें')} placeholder={t('Search articles', 'लेख खोजें')} value={text} onChange={(e) => setText(e.target.value)} /><Button type="submit">{t('Search', 'खोजें')}</Button></form>
       </PageHead>
-      <div className="wrap py-12"><Load q={q}>{(r) => <>
-        {(r.categories.length > 1 || tag) && <div className="mb-8 flex flex-wrap gap-4"><button type="button" className={cx(!category && !tag ? 'text-gold underline' : 'text-haze')} onClick={() => go({ category: '', tag: '' })}>{t('All', 'सभी')}</button>{r.categories.map((c) => <button key={c.name} type="button" className={cx(category === c.name ? 'text-gold underline' : 'text-haze hover:text-moon')} onClick={() => go({ category: c.name })}>{c.name} ({c.total})</button>)}{tag && <span className="text-gold">#{tag}</span>}</div>}
-        {!r.page.items.length ? <Empty title={t('No articles match', 'कोई लेख नहीं मिला')}>{t('Try fewer words.', 'कम शब्दों से खोजें।')}</Empty> : <div className="grid gap-x-10 gap-y-12 md:grid-cols-2 lg:grid-cols-3">{r.page.items.map((a) => <article key={a.id}>{a.coverUrl && <img src={`${a.coverUrl}?size=small`} alt="" loading="lazy" className="mb-4 aspect-[3/2] w-full rounded-lg object-cover" />}<h2 className="text-2xl"><Link to={`/articles/${a.slug}`} className="hover:text-gold">{a.title}</Link></h2><p className="mt-2 text-haze">{a.excerpt}</p><p className="mt-3 text-haze">{day(a.publishedAt, lang)}, {a.readMinutes} {t('min read', 'मिनट')}</p></article>)}</div>}
+      <div className="wrap py-16"><Load q={q}>{(r) => <>
+        {(r.categories.length > 1 || tag) && <div className="mb-10 flex flex-wrap items-center gap-2.5"><button type="button" className={cx(CHIP, !category && !tag && ON)} onClick={() => go({ category: '', tag: '' })}>{t('All', 'सभी')}</button>{r.categories.map((c) => <button key={c.name} type="button" className={cx(CHIP, category === c.name && ON)} onClick={() => go({ category: c.name })}>{c.name} ({c.total})</button>)}{tag && <span className="text-gold">#{tag}</span>}</div>}
+        {!r.page.items.length ? <Empty title={t('No articles match', 'कोई लेख नहीं मिला')}>{t('Try fewer words.', 'कम शब्दों से खोजें।')}</Empty> : <div className="grid gap-x-10 gap-y-16 md:grid-cols-2 lg:grid-cols-3">{r.page.items.map((a, i) => <Lift key={a.id} i={i % 3} className={!page && !i && !p.toString() ? 'md:col-span-2' : ''}><ArticleCard as="h2" a={a} big={!page && !i && !p.toString()} /></Lift>)}</div>}
         {r.page.total > r.page.size && <nav className="mt-12 flex justify-between" aria-label={t('Pages', 'पृष्ठ')}><Button kind="line" disabled={!page} onClick={() => go({ page: page - 1 || '' })}>{t('Newer', 'नए')}</Button><Button kind="line" disabled={(page + 1) * r.page.size >= r.page.total} onClick={() => go({ page: page + 1 })}>{t('Older', 'पुराने')}</Button></nav>}
       </>}</Load></div>
     </>
   )
+}
+
+/** A thin line along the top that fills as the article is read. */
+function Reading() {
+  const ref = useRef()
+  useEffect(() => {
+    const on = () => { const d = document.documentElement; if (ref.current) ref.current.style.transform = `scaleX(${Math.min(1, window.scrollY / Math.max(1, d.scrollHeight - d.clientHeight))})` }
+    window.addEventListener('scroll', on, { passive: true })
+    return () => window.removeEventListener('scroll', on)
+  }, [])
+  return <div ref={ref} className="fixed inset-x-0 top-0 z-50 h-0.5 origin-left scale-x-0 bg-gold" aria-hidden />
 }
 
 export function Article() {
@@ -40,15 +56,19 @@ export function Article() {
   if (q.isPending) return <Loading />
   if (!a) return <Missing />
   return (
-    <article className="wrap py-14">
+    <article>
+      <Reading />
+      <div className="relative -mt-18 border-b border-line sky-page"><div className="wrap max-w-5xl pt-34 pb-14">
       <Link to="/articles" className="link">{t('All articles', 'सभी लेख')}</Link>
-      <h1 className="mt-5 max-w-4xl">{a.title}</h1>
-      <p className="mt-4 text-haze">{[a.author, day(a.publishedAt, lang), `${a.readMinutes} ${t('min read', 'मिनट')}`].filter(Boolean).join(', ')}</p>
-      {a.coverUrl && <img src={a.coverUrl} alt="" className="mt-8 max-h-[30rem] w-full rounded-lg object-cover" />}
-      <div className="mt-10"><Html html={a.body} /></div>
+      <Rise as="h1" text={a.title} className="mt-6" />
+      {a.excerpt && <p className="mt-6 max-w-3xl text-xl text-moon/85">{a.excerpt}</p>}
+      <p className="mt-6 text-haze">{[a.author, day(a.publishedAt, lang), `${a.readMinutes} ${t('min read', 'मिनट')}`].filter(Boolean).join(', ')}</p></div></div>
+      <div className="wrap max-w-5xl pt-14 pb-20">
+      {a.coverUrl && <img src={a.coverUrl} alt="" className="mb-14 max-h-[34rem] w-full rounded-[1.6rem] object-cover" />}
+      <div><Html html={a.body} /></div>
       {a.tags && <p className="mt-8 flex flex-wrap gap-3">{a.tags.split(',').map((x) => x.trim()).filter(Boolean).map((x) => <Link key={x} className="link" to={`/articles?tag=${encodeURIComponent(x)}`}>#{x}</Link>)}</p>}
-      {a.related.length > 0 && <aside className="mt-16 border-t border-line pt-8"><h2 className="text-2xl">{t('Read next', 'आगे पढ़ें')}</h2><ul className="mt-4 space-y-2">{a.related.map((r) => <li key={r.id}><Link className="link text-lg" to={`/articles/${r.slug}`}>{r.title}</Link></li>)}</ul></aside>}
-    </article>
+      {a.related.length > 0 && <aside className="mt-20 border-t border-line pt-12"><h2 className="!text-3xl">{t('Read next', 'आगे पढ़ें')}</h2><div className="mt-8 grid gap-10 md:grid-cols-3">{a.related.map((r) => <ArticleCard key={r.id} a={r} />)}</div></aside>}
+    </div></article>
   )
 }
 
@@ -57,10 +77,10 @@ export function Nakshatras() {
   useSeo({ title: t('The 27 nakshatras', '27 नक्षत्र') })
   return (
     <>
-      <PageHead title={t('The 27 nakshatras', '27 नक्षत्र')}>{t('Each spans 13°20′ of the zodiac and is split into four padas of 3°20′.', 'प्रत्येक 13°20′ का है और 3°20′ के चार चरणों में बँटा है।')}</PageHead>
-      <div className="wrap py-12"><Button to="/kundli" className="mb-8">{t('Find my nakshatra', 'मेरा नक्षत्र जानें')}</Button><ol className="grid gap-x-10 md:grid-cols-2">{NAKSHATRAS.map((n, i) => {
+      <PageHead kind="stars" title={t('The 27 nakshatras', '27 नक्षत्र')}>{t('Each spans 13°20′ of the zodiac and is split into four padas of 3°20′.', 'प्रत्येक 13°20′ का है और 3°20′ के चार चरणों में बँटा है।')}</PageHead>
+      <div className="wrap py-12"><Button to="/kundli" className="mb-8">{t('Find my nakshatra', 'मेरा नक्षत्र जानें')}</Button><ol className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">{NAKSHATRAS.map((n, i) => {
         const start = (i * 40) / 3, sign = SIGNS[Math.floor(start / 30)], d = start % 30
-        return <li key={n.en} id={i + 1} className="flex scroll-mt-28 gap-5 border-b border-line py-5 target:bg-dusk"><span className="w-10 font-display text-2xl text-gold">{i + 1}</span><div><h2 className="text-xl">{name(n, lang)}</h2><p>{n.note}</p><p className="text-haze">{t('Begins at', 'आरंभ')} {name(sign, lang)} {Math.floor(d + 1e-9)}°{String(Math.round((d - Math.floor(d + 1e-9)) * 60)).padStart(2, '0')}′, {t('ruled by', 'स्वामी')} {name(PLANETS[n.lord], lang)}</p></div></li>
+        return <li key={n.en} id={i + 1} className="panel flex scroll-mt-28 gap-5 p-6 transition-colors target:!border-gold target:bg-dusk hover:border-iris/60"><span className="w-9 shrink-0 font-display text-3xl text-gold">{i + 1}</span><div><h2 className="!text-2xl">{name(n, lang)}</h2><p>{n.note}</p><p className="text-haze">{t('Begins at', 'आरंभ')} {name(sign, lang)} {Math.floor(d + 1e-9)}°{String(Math.round((d - Math.floor(d + 1e-9)) * 60)).padStart(2, '0')}′, {t('ruled by', 'स्वामी')} {name(PLANETS[n.lord], lang)}</p></div></li>
       })}</ol></div>
     </>
   )
@@ -73,8 +93,9 @@ export function Planets() {
   return (
     <>
       <PageHead title={t('Navagraha, and where they are today', 'नवग्रह और उनकी आज की स्थिति')} />
-      <div className="wrap py-12"><Load q={q}>{(l) => l.map((p) => { const g = PLANETS[p.name]; return (
-        <article key={p.name} className="grid gap-2 border-b border-line py-6 md:grid-cols-[14rem_1fr_16rem] md:items-center"><h2 className="flex items-center gap-4 text-2xl"><span className="size-6 rounded-full" style={{ background: `radial-gradient(circle at 35% 30%, white, ${g.color} 45%, #0a0e24)` }} />{name(g, lang)}</h2><p>{t(g.note, g.noteHi)}</p><p className="text-haze">{name(SIGNS[p.sign], lang)} {Math.floor(p.degree)}°, {name(NAKSHATRAS[p.nakshatra], lang)}{p.retrograde && !['Rahu', 'Ketu'].includes(p.name) ? t(', retrograde', ', वक्री') : ''}</p></article>) })}</Load></div>
+      <Explorer />
+      <div className="wrap pb-20"><Load q={q}>{(l) => <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">{l.map((p, i) => { const g = PLANETS[p.name]; return (
+        <Lift as="article" i={i % 3} key={p.name} className="panel p-7"><h2 className="mb-4 flex items-center gap-5 !text-3xl"><span className="size-14 rounded-full" style={{ background: `radial-gradient(circle at 34% 28%, white, ${g.color} 34%, #0b0d1f 92%)`, boxShadow: `0 0 34px ${g.color}55` }} />{name(g, lang)}</h2><p>{t(g.note, g.noteHi)}</p><p className="mt-2 text-lg text-gold">{name(SIGNS[p.sign], lang)} {Math.floor(p.degree)}°, {name(NAKSHATRAS[p.nakshatra], lang)}{p.retrograde && !['Rahu', 'Ketu'].includes(p.name) ? t(', retrograde', ', वक्री') : ''}</p></Lift>) })}</div>}</Load></div>
     </>
   )
 }

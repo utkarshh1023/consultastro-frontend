@@ -1,5 +1,4 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { ArrowDown, ArrowUp } from 'lucide-react'
 import { del, get, post, put } from '../../lib/api'
 import { isFuture, slugify, when } from '../../lib/format'
 import { Area, Button, Check, Confirm, Dialog, Input, Load, Loading, Status } from '../../ui/kit'
@@ -52,27 +51,8 @@ export function SettingForm({ name, title, children }) {
   const q = useAdmin(`settings/${name}`)
   const [f, setF] = useState(null)
   const save = useAct(() => put(`/admin/settings/${name}`, f), 'Saved. The website shows it now.', () => setF(null))
-  return <><Title action={<Button disabled={!f} busy={save.isPending} onClick={() => save.mutate()}>Save changes</Button>}>{title}</Title><Load q={q}>{(d) => children(f || d, (o) => setF({ ...(f || d), ...o }))}</Load></>
+  return <><Title action={<Button disabled={!f} busy={save.isPending} onClick={() => save.mutate()}>Save changes</Button>}>{title}</Title>{f && <div className="glass fixed right-6 bottom-6 z-30 flex items-center gap-4 py-3 pr-3 pl-6">Not saved yet<Button size="sm" busy={save.isPending} onClick={() => save.mutate()}>Save</Button></div>}<Load q={q}>{(d) => children(f || d, (o) => setF({ ...(f || d), ...o }))}</Load></>
 }
-function Rows({ label, items, fields, onChange }) {
-  return <fieldset><legend className="mb-2 text-lg font-semibold">{label}</legend>{items.map((it, i) => <div key={i} className="mb-3 grid gap-2 border-b border-line pb-3 md:grid-cols-[1fr_1fr_auto]">{fields.map(([k, l]) => <input key={k} aria-label={l} placeholder={l} className="field" value={it[k] || ''} onChange={(e) => onChange(items.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)))} />)}<Button size="sm" kind="line" onClick={() => onChange(items.filter((_, j) => j !== i))}>Remove</Button></div>)}<Button size="sm" kind="line" onClick={() => onChange([...items, Object.fromEntries(fields.map(([k]) => [k, '']))])}>Add</Button></fieldset>
-}
-const SECTION = { today: 'Today’s panchang', explorer: '3D sky explorer', services: 'Featured consultations', stats: 'Numbers', nakshatras: 'Nakshatras', articles: 'Latest articles', testimonials: 'Testimonials', faq: 'Questions' }
-
-export function Homepage() {
-  return <SettingForm name="homepage" title="Website home page">{(f, set) => {
-    const hero = (o) => set({ hero: { ...f.hero, ...o } }), move = (i, d) => { const s = [...f.sections]; [s[i], s[i + d]] = [s[i + d], s[i]]; set({ sections: s }) }
-    return <div className="grid max-w-5xl gap-10">
-      <fieldset className="grid gap-4 md:grid-cols-2"><legend className="mb-2 text-lg font-semibold">Opening screen</legend><Input label="Headline, first line" value={f.hero.title} onChange={(e) => hero({ title: e.target.value })} /><Input label="Headline, second line" value={f.hero.titleAccent} onChange={(e) => hero({ titleAccent: e.target.value })} /><Input className="md:col-span-2" label="Sentence below" value={f.hero.subtitle} onChange={(e) => hero({ subtitle: e.target.value })} /><ImageField label="Background image" value={f.hero.backgroundUrl} onChange={(backgroundUrl) => hero({ backgroundUrl })} /><Check label="Show the 3D solar system" checked={f.hero.show3d} onChange={(e) => hero({ show3d: e.target.checked })} /></fieldset>
-      <Rows label="Buttons" items={f.hero.ctas} fields={[['label', 'Text'], ['to', 'Page, such as /kundli']]} onChange={(ctas) => hero({ ctas })} />
-      <fieldset><legend className="mb-2 text-lg font-semibold">Sections, in order</legend>{f.sections.map((s, i) => <div key={s.id} className="flex items-center gap-2 border-b border-line"><Check className="flex-1" label={SECTION[s.id] || s.id} checked={s.enabled} onChange={(e) => set({ sections: f.sections.map((x) => (x.id === s.id ? { ...x, enabled: e.target.checked } : x)) })} /><button type="button" className="p-2 disabled:opacity-30" disabled={!i} aria-label={`Move ${SECTION[s.id]} up`} onClick={() => move(i, -1)}><ArrowUp className="size-5" /></button><button type="button" className="p-2 disabled:opacity-30" disabled={i === f.sections.length - 1} aria-label={`Move ${SECTION[s.id]} down`} onClick={() => move(i, 1)}><ArrowDown className="size-5" /></button></div>)}</fieldset>
-      <fieldset className="grid gap-4 md:grid-cols-2"><legend className="mb-2 text-lg font-semibold">Announcement bar</legend><Input label="Text" value={f.banner.text} onChange={(e) => set({ banner: { ...f.banner, text: e.target.value } })} /><Input label="Link" value={f.banner.link} onChange={(e) => set({ banner: { ...f.banner, link: e.target.value } })} /><Check label="Show it" checked={f.banner.enabled} onChange={(e) => set({ banner: { ...f.banner, enabled: e.target.checked } })} /></fieldset>
-      <div><p className="mb-3 text-haze">Only publish numbers and testimonials you can back up. These sections stay hidden while empty.</p><Rows label="Numbers" items={f.stats} fields={[['value', 'Number'], ['label', 'What it counts']]} onChange={(stats) => set({ stats })} /></div>
-      <Rows label="Testimonials" items={f.testimonials} fields={[['text', 'What they said'], ['name', 'Name']]} onChange={(testimonials) => set({ testimonials })} /><Rows label="Questions" items={f.faq} fields={[['q', 'Question'], ['a', 'Answer']]} onChange={(faq) => set({ faq })} /><Area label="Footer text" value={f.footerText} onChange={(e) => set({ footerText: e.target.value })} />
-    </div>
-  }}</SettingForm>
-}
-
 export function Media() {
   const [q, setQ] = useState(''), [page, setPage] = useState(0), [open, setOpen] = useState(null), [ask, setAsk] = useState(null)
   const list = useAdmin('media', { q: q || undefined, page }), up = useAct((f) => uploadFile(f), 'Uploaded')

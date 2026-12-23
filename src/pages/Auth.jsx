@@ -4,10 +4,11 @@ import { useMutation } from '@tanstack/react-query'
 import { login, message, post } from '../lib/api'
 import { useApp, useSeo } from '../lib/app'
 import Sky from '../sky/Sky'
+import Astrolabe from '../ui/Astrolabe'
 import { Button, Input, Loading } from '../ui/kit'
 import { Logo, ThemeButton } from '../ui/Layout'
 
-const Shell = ({ title, children }) => <div className="mx-auto w-full max-w-md px-5 py-14"><h1 className="mb-8 !text-4xl">{title}</h1>{children}</div>
+const Shell = ({ title, children }) => <div className="relative -mt-18 grid min-h-[92svh] place-items-center overflow-hidden sky-well"><Astrolabe className="absolute top-1/2 left-1/2 size-[min(52rem,140vw)] -translate-x-1/2 -translate-y-1/2 opacity-45" /><div className="glass relative mx-5 mt-28 mb-14 w-[min(29rem,100%-2.500rem)] p-8 md:p-10"><h1 className="mb-8 !text-4xl">{title}</h1>{children}</div></div>
 
 export function Login({ admin }) {
   const { t, enter, user, lang } = useApp()
@@ -22,7 +23,7 @@ export function Login({ admin }) {
     <div className="grid min-h-dvh lg:grid-cols-2">
       <div className="flex flex-col px-5 py-6 sm:px-12"><div className="flex items-center justify-between"><Logo /><ThemeButton /></div>
         <div className="m-auto w-full max-w-md py-10">
-          <h1 className="!text-4xl">{admin ? t('Admin login', 'एडमिन लॉगिन') : t('Sign in', 'साइन इन')}</h1>
+          <h1 className="!text-[3.2rem]">{admin ? t('Admin login', 'एडमिन लॉगिन') : t('Sign in', 'साइन इन')}</h1>
           <p className="mt-2 mb-8 text-haze">{admin ? t('Only the owner’s account can open the dashboard.', 'डैशबोर्ड केवल मालिक के खाते से खुलता है।') : t('Your charts, bookings and conversations are waiting.', 'आपकी कुंडली, बुकिंग और बातचीत यहाँ मिलेंगी।')}</p>
           <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); m.mutate() }}>
             <Input label={t('Email', 'ईमेल')} type="email" autoComplete="username" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />

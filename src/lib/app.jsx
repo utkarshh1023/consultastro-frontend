@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
+import { HOME } from './home'
 import { AREA, get, logout, message, refresh, setSession, whenSignedOut } from './api'
 
 const Ctx = createContext(null)
@@ -16,15 +17,7 @@ export const ownerHere = () => { try { return localStorage.getItem('owner') === 
 /** What the site shows until the owner's settings arrive, or while the server is unreachable. */
 export const FALLBACK = {
   site: { brand: 'consultASTRO', email: '', phone: '', whatsapp: '', address: '', social: {}, flags: { ai: true, kundli: true, matching: true, booking: true }, bookingPolicy: '', refundPolicy: '' },
-  homepage: {
-    banner: { enabled: false },
-    hero: {
-      title: 'Decode Your Destiny.', titleAccent: 'Understand Your Universe.', subtitle: 'Ancient Vedic Wisdom Meets Artificial Intelligence.', show3d: true,
-      ctas: [{ label: 'Generate Your Kundli', to: '/kundli' }, { label: 'Explore AI Astrology', to: '/ai-astrology' }, { label: 'Book Expert Consultation', to: '/services' }],
-    },
-    sections: ['today', 'explorer', 'services', 'stats', 'nakshatras', 'articles', 'testimonials', 'faq'].map((id) => ({ id, enabled: true })),
-    stats: [], testimonials: [], faq: [], footerText: '',
-  },
+  homepage: HOME,
   seo: { titleSuffix: ' | consultASTRO', defaultDescription: 'Vedic Kundli, dasha and compatibility calculations with AI explanations and human consultations.', defaultImage: '', allowIndexing: true },
   astrology: { defaultAyanamsa: 'LAHIRI', ayanamsas: ['LAHIRI', 'RAMAN', 'KRISHNAMURTI'], chartStyles: ['north', 'south', 'east'], vargas: ['D1', 'D9', 'D10', 'D7', 'D12'] },
 }
@@ -44,7 +37,7 @@ export function AppProvider({ children }) {
 
   useEffect(() => {
     document.documentElement.classList.toggle('light', theme === 'light')
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f3f6fd' : '#0a0e24')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f5f6fc' : '#080a14')
     try { localStorage.setItem('theme', theme) } catch { /* private mode */ }
   }, [theme])
 

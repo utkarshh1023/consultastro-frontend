@@ -9,7 +9,7 @@ import Home from './pages/Home'
 const from = (load, key) => lazy(() => load().then((m) => ({ default: m[key] })))
 const kundli = () => import('./pages/Kundli'), shop = () => import('./pages/Shop'), info = () => import('./pages/Info'), learn = () => import('./pages/Learn'), auth = () => import('./pages/Auth'), account = () => import('./pages/account/Account')
 const KundliPage = from(kundli, 'KundliPage'), Compatibility = from(kundli, 'Compatibility'), DashaPage = from(kundli, 'DashaPage')
-const Services = from(shop, 'Services'), Pricing = from(shop, 'Pricing'), Booking = from(shop, 'Booking'), PaymentResult = from(shop, 'PaymentResult'), Astrologers = from(shop, 'Astrologers')
+const Services = from(shop, 'Services'), Pricing = from(shop, 'Pricing'), Booking = from(shop, 'Booking'), PaymentResult = from(shop, 'PaymentResult'), Astrologers = from(shop, 'Astrologers'), ServicePage = from(shop, 'ServicePage')
 const About = from(info, 'About'), Contact = from(info, 'Contact'), Faq = from(info, 'Faq'), CmsPage = from(info, 'CmsPage'), Courses = from(info, 'Courses'), Missing = from(info, 'Missing'), Topic = from(info, 'Topic')
 const Articles = from(learn, 'Articles'), Article = from(learn, 'Article'), Nakshatras = from(learn, 'Nakshatras'), Planets = from(learn, 'Planets')
 const Login = from(auth, 'Login'), Register = from(auth, 'Register'), Forgot = from(auth, 'Forgot'), Reset = from(auth, 'Reset')
@@ -25,14 +25,15 @@ function Need({ role }) {
 }
 
 function Public() {
+  const { pathname } = useLocation()
   const { site, siteReady } = useApp()
   if (siteReady && site.maintenance && !ownerHere()) return <main className="wrap grid min-h-dvh place-items-center text-center"><div><h1>{site.brand}</h1><p className="mt-4 text-lg text-haze">{site.maintenanceMessage || 'We are updating the site and will be back shortly.'}</p></div></main>
-  return <Layout><Suspense fallback={<Loading />}><Outlet /></Suspense></Layout>
+  return <Layout><Suspense fallback={<div className="min-h-dvh"><Loading /></div>}><div key={pathname.startsWith('/dashboard') ? 'dashboard' : pathname} className="page"><Outlet /></div></Suspense></Layout>
 }
 
 export default function App() {
   const { pathname, hash } = useLocation()
-  useEffect(() => { if (!hash) window.scrollTo(0, 0) }, [pathname, hash])
+  useEffect(() => { if (!hash) { window.scrollTo(0, 0); window.dispatchEvent(new Event('page-top')) } }, [pathname, hash])
   const crossing = areaOf(pathname) !== AREA
   useEffect(() => { if (crossing) window.location.reload() }, [crossing])
   if (crossing) return <Loading />
@@ -49,6 +50,7 @@ export default function App() {
           <Route path="dasha" element={<DashaPage />} />
           <Route path="ai-astrology" element={<Ai />} />
           <Route path="services" element={<Services />} />
+          <Route path="services/:slug" element={<ServicePage />} />
           <Route path="pricing" element={<Pricing />} />
           <Route path="booking/:id" element={<Booking />} />
           <Route path="payment-result" element={<PaymentResult />} />
