@@ -21,10 +21,10 @@ function Chart({ title, data, format = String, bar }) {
 
 /** What is still missing before the public site shows everything it can. Each line is checked against real data. */
 function Setup() {
-  const people = useAdmin('astrologers'), services = useAdmin('services'), pay = useAdmin('payments/setup'), site = useQuery({ queryKey: ['site'], queryFn: () => get('/public/site') })
-  if (!people.data || !services.data || !pay.data || !site.data) return null
+  const people = useAdmin('astrologers'), services = useAdmin('services'), pay = useAdmin('payments/setup'), mail = useAdmin('notifications/setup'), site = useQuery({ queryKey: ['site'], queryFn: () => get('/public/site') })
+  if (!people.data || !services.data || !pay.data || !mail.data || !site.data) return null
   const s = site.data.site, h = site.data.homepage, closed = services.data.filter((x) => !x.active).length
-  const list = [[people.data.some((a) => a.active), 'Add your astrologer profile and photo', 'astrologers'], [people.data.some((a) => a.active && a.hours.length), 'Set working hours so customers can pick a time', 'astrologers'], [closed === 0, `Set a price and open ${closed} closed ${closed === 1 ? 'service' : 'services'}`, 'services'], [h.testimonials.length > 0, 'Add testimonials from real clients', 'website'], [!!s.email, 'Add a contact email', 'settings'], [!!s.refundPolicy, 'Write a refund policy', 'settings'], [['TEST', 'LIVE'].includes(pay.data.state), 'Connect Razorpay', 'payments']]
+  const list = [[people.data.some((a) => a.active), 'Add your astrologer profile and photo', 'astrologers'], [people.data.some((a) => a.active && a.hours.length), 'Set working hours so customers can pick a time', 'astrologers'], [closed === 0, `Set a price and open ${closed} closed ${closed === 1 ? 'service' : 'services'}`, 'services'], [h.testimonials.length > 0, 'Add testimonials from real clients', 'website'], [!!s.email, 'Add a contact email', 'settings'], [!!s.refundPolicy, 'Write a refund policy', 'settings'], [['TEST', 'LIVE'].includes(pay.data.state), 'Connect Razorpay', 'payments'], [mail.data.via !== 'OFF', 'Connect email for booking confirmations', 'notifications']]
   const done = list.filter(([ok]) => ok).length
   if (done === list.length) return null
   return (
