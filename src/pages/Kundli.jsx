@@ -26,7 +26,7 @@ export function KundliPage() {
   useSeo({ title: t('Free Kundli generator', 'निःशुल्क जन्म कुंडली'), description: 'Calculate a Vedic birth chart with houses, nakshatras, divisional charts and Vimshottari dasha.' })
   return (
     <>
-      <PageHead kind="kundli" title={t('Your Kundli, calculated from the actual sky', 'आपकी कुंडली, वास्तविक आकाश की गणना से')}>{t('Enter the date, clock time and place of birth. The timezone, including historic changes, is worked out for you.', 'जन्म की तिथि, समय और स्थान भरें। समय क्षेत्र अपने आप निकाला जाता है।')}</PageHead>
+      <PageHead art="kundli" glow="#3a4fd0" title={t('Your Kundli, calculated from the actual sky', 'आपकी कुंडली, वास्तविक आकाश की गणना से')}>{t('Enter the date, clock time and place of birth. The timezone, including historic changes, is worked out for you.', 'जन्म की तिथि, समय और स्थान भरें। समय क्षेत्र अपने आप निकाला जाता है।')}</PageHead>
       <div className="wrap py-14">
         {!q.data ? (
           <div className="glass mx-auto max-w-2xl p-7 md:p-10">
@@ -55,7 +55,7 @@ export function DashaPage() {
   useSeo({ title: t('Dasha analysis', 'दशा विश्लेषण'), description: 'Vimshottari mahadasha, antardasha and pratyantardasha dates from your birth details.' })
   return (
     <>
-      <PageHead title={t('Which planet’s season are you in?', 'आप किस ग्रह की दशा में हैं?')}>{t('Vimshottari divides 120 years among nine grahas, starting from the star the Moon held at your birth.', 'विंशोत्तरी पद्धति 120 वर्षों को नौ ग्रहों में बाँटती है, जन्म नक्षत्र से शुरू होकर।')}</PageHead>
+      <PageHead art="dasha" title={t('Which planet’s season are you in?', 'आप किस ग्रह की दशा में हैं?')}>{t('Vimshottari divides 120 years among nine grahas, starting from the star the Moon held at your birth.', 'विंशोत्तरी पद्धति 120 वर्षों को नौ ग्रहों में बाँटती है, जन्म नक्षत्र से शुरू होकर।')}</PageHead>
       <div className="wrap py-14">
         {q.data ? <><p className="mb-6 text-xl">{t('Running now', 'अभी चल रही')}: <b className="text-gold">{q.data.chart.currentDasha.map((d) => name(PLANETS[d.lord], lang)).join(' / ')}</b></p><DashaTimeline dashas={q.data.chart.dashas} birth={q.data.chart.birthUtc} lang={lang} t={t} /><Button kind="line" className="mt-8" onClick={() => q.reset()}>{t('New dates', 'नई तिथि')}</Button></>
           : <div className="glass mx-auto max-w-2xl p-7 md:p-10"><BirthForm busy={q.isPending} action={t('Show my dashas', 'मेरी दशा दिखाएँ')} onSubmit={(birth) => q.mutate({ birth, ayanamsa: astrology.defaultAyanamsa })} />{q.isError && <div className="mt-6"><Problem error={q.error} /></div>}</div>}
@@ -85,7 +85,7 @@ export function Compatibility() {
   const r = q.data
   return (
     <>
-      <PageHead kind="pair" title={t('Two charts, eight measures, 36 points', 'दो कुंडली, आठ कूट, 36 गुण')}>{t('Ashtakoota compares the two Moon positions. It is one traditional lens on a relationship, not a verdict.', 'अष्टकूट दोनों चंद्र स्थितियों की तुलना करता है। यह एक पारंपरिक दृष्टि है, अंतिम निर्णय नहीं।')}</PageHead>
+      <PageHead art="marriage" glow="#c23a6a" title={t('Two charts, eight measures, 36 points', 'दो कुंडली, आठ कूट, 36 गुण')}>{t('Ashtakoota compares the two Moon positions. It is one traditional lens on a relationship, not a verdict.', 'अष्टकूट दोनों चंद्र स्थितियों की तुलना करता है। यह एक पारंपरिक दृष्टि है, अंतिम निर्णय नहीं।')}</PageHead>
       <div className="wrap py-14">
         <form noValidate onSubmit={submit}>
           <div className="grid gap-7 lg:grid-cols-2">

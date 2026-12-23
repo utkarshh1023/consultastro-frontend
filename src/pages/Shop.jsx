@@ -8,10 +8,11 @@ import toast from 'react-hot-toast'
 import { get, message, post } from '../lib/api'
 import { useApp, useSeo } from '../lib/app'
 import { useAstrologers, useServices } from '../lib/data'
+import { PLANETS } from '../lib/jyotish'
 import { day, indiaDate, rupees, when, words } from '../lib/format'
 import { recall, remember, usePay, usePaymentMethods } from '../lib/pay'
 import { ServiceCard } from '../ui/cards'
-import HouseMark from '../ui/HouseMark'
+import Jewel, { STONE, stoneOf } from '../ui/Jewel'
 import { Area, Button, Empty, Input, Load, Loading, PageHead, Problem, Status, Tabs, cx } from '../ui/kit'
 import { Lift, Magnet, Rise, Tilt } from '../ui/motion'
 import Slider from '../ui/Slider'
@@ -30,7 +31,7 @@ export function Services() {
   useSeo({ title: t('Consultations', 'परामर्श'), jsonLd: q.data && { '@context': 'https://schema.org', '@graph': q.data.map((s) => ({ '@type': 'Service', name: s.title, description: s.description, offers: { '@type': 'Offer', price: s.price, priceCurrency: 'INR' } })) } })
   return (
     <>
-      <PageHead kind="kundli" title={t('Consultations with a person, not a template', 'सीधे ज्योतिषी से परामर्श')}>{t('Choose the subject closest to your question. You will share your birth details while booking.', 'अपने प्रश्न के सबसे निकट विषय चुनें। जन्म विवरण बुकिंग में भरें।')}</PageHead>
+      <PageHead art="navaratna" title={t('Consultations with a person, not a template', 'सीधे ज्योतिषी से परामर्श')}>{t('Choose the subject closest to your question. You will share your birth details while booking.', 'अपने प्रश्न के सबसे निकट विषय चुनें। जन्म विवरण बुकिंग में भरें।')}</PageHead>
       <div className="wrap py-16"><Load q={q} empty={<Empty title={t('No consultations are open right now', 'अभी कोई परामर्श उपलब्ध नहीं है')} />}>{(all) => { const kinds = [...new Set(all.map((s) => s.category))]; return <>
         {kinds.length > 1 && <Tabs label={t('Subject', 'विषय')} value={only} onChange={setOnly} options={[['', t('All', 'सभी')], ...kinds.map((k) => [k, k])]} />}
         <div className="mt-10 grid gap-7 md:grid-cols-2 xl:grid-cols-3">{all.filter((s) => !only || s.category === only).map((s, i) => <Lift key={s.id} i={i % 3}><ServiceCard as="h2" s={s} /></Lift>)}</div>
@@ -47,14 +48,14 @@ export function ServicePage() {
   if (q.isPending) return <Loading />
   if (q.isError) return <div className="wrap py-16"><Problem error={q.error} retry={q.refetch} /></div>
   if (!s) return <Empty title={t('This consultation is not available', 'यह परामर्श उपलब्ध नहीं है')}><Button to="/services" className="mt-4">{t('See consultations', 'परामर्श देखें')}</Button></Empty>
-  const live = s.deliveryType !== 'REPORT', others = q.data.filter((x) => x.id !== s.id)
+  const stone = stoneOf(s), live = s.deliveryType !== 'REPORT', others = q.data.filter((x) => x.id !== s.id)
   const steps = [[t('Book and pay', 'बुक करें और भुगतान करें'), t('Fill in your birth details and your question. Payment happens in the provider’s own window.', 'जन्म विवरण और प्रश्न भरें। भुगतान प्रदाता की सुरक्षित विंडो में होता है।')], [t('Your chart is prepared', 'कुंडली तैयार होती है'), t('The astrologer reads it before you speak, with your question in mind.', 'बातचीत से पहले ज्योतिषी आपके प्रश्न के साथ कुंडली पढ़ते हैं।')], live ? [t(`${s.duration} minutes together`, `${s.duration} मिनट की बातचीत`), t('Ask anything about the subject. Bring a notebook.', 'विषय पर कुछ भी पूछें। कॉपी साथ रखें।')] : [t('A written report', 'लिखित रिपोर्ट'), t('You receive the reading in writing and can return to it.', 'पठन लिखित रूप में मिलता है, जब चाहें देखें।')]]
   return (
     <>
-      <div className="relative -mt-18 overflow-hidden border-b border-line sky-page"><div className="wrap grid items-center gap-12 pt-34 pb-16 lg:grid-cols-[1.3fr_1fr] lg:pb-24">
+      <div className="relative -mt-18 overflow-hidden border-b border-line sky-page" style={{ '--glow': stone.glow }}><div className="wrap grid items-center gap-12 pt-34 pb-16 lg:grid-cols-[1.3fr_1fr] lg:pb-24">
         <div><Link to="/services" className="link">{t('All consultations', 'सभी परामर्श')}</Link><Rise as="h1" text={s.title} className="mt-5" /><p className="mt-6 max-w-xl text-xl text-moon/85">{s.description}</p>
           <div className="mt-9 flex flex-wrap items-center gap-6"><Magnet><Button to={`/booking/${s.id}`} className="!min-h-13 !px-8">{t('Book now', 'अभी बुक करें')}</Button></Magnet><p><Price s={s} /><span className="block text-haze">{live ? `${s.duration} ${t('minutes, live', 'मिनट, लाइव')}` : t('Written report', 'लिखित रिपोर्ट')}</span></p></div></div>
-        <Tilt className="mx-auto w-full max-w-md rounded-[2rem]"><div className="glass grid aspect-square place-items-center overflow-hidden !rounded-[2rem]">{picture(s.imageUrl) ? <img src={s.imageUrl} alt="" className="size-full object-cover" /> : <HouseMark service={s} className="near w-3/5 text-gold drop-shadow-[0_24px_30px_rgb(0_0_0/.5)]" />}</div></Tilt>
+        {picture(s.imageUrl) ? <Tilt className="mx-auto w-full max-w-md rounded-[2rem]"><img src={s.imageUrl} alt="" className="aspect-square w-full rounded-[2rem] object-cover" /></Tilt> : <figure className="mx-auto w-full max-w-lg text-center"><Jewel name={stone.art} eager sizes="(min-width: 64rem) 500px, 88vw" className="drift w-full" /><figcaption className="mt-2 text-haze">{stone.graha ? t(`${STONE[stone.graha][2]}, the stone of ${PLANETS[stone.graha].en}`, `${STONE[stone.graha][3]}, ${PLANETS[stone.graha].hi} का रत्न`) : t('Navaratna, the nine stones of the nine grahas', 'नवरत्न, नौ ग्रहों के नौ रत्न')}</figcaption></figure>}
       </div></div>
       <div className="wrap grid gap-16 py-20 lg:grid-cols-[1.3fr_1fr]">
         <div>{s.details && <div className="mb-14"><h2 className="!text-3xl">{t('What this covers', 'इसमें क्या शामिल है')}</h2><div className="mt-5 max-w-2xl text-lg"><Prose text={s.details} /></div></div>}
@@ -72,7 +73,7 @@ export function Pricing() {
   useSeo({ title: t('Pricing', 'शुल्क') })
   return (
     <>
-      <PageHead title={t('What things cost', 'शुल्क')}>{t('Kundli, dasha and compatibility calculations are free. You pay only for time with an astrologer.', 'कुंडली, दशा और गुण मिलान निःशुल्क हैं। शुल्क केवल ज्योतिषी के समय का है।')}</PageHead>
+      <PageHead art="jupiter" glow={STONE.Jupiter[1]} title={t('What things cost', 'शुल्क')}>{t('Kundli, dasha and compatibility calculations are free. You pay only for time with an astrologer.', 'कुंडली, दशा और गुण मिलान निःशुल्क हैं। शुल्क केवल ज्योतिषी के समय का है।')}</PageHead>
       <div className="wrap max-w-5xl py-16">
         <Load q={q}>{(all) => <table className="w-full text-left text-lg"><thead className="border-b border-gold/50 text-base text-haze"><tr><th className="py-3 font-medium">{t('Consultation', 'परामर्श')}</th><th className="font-medium">{t('Length', 'अवधि')}</th><th className="text-right font-medium">{t('Price', 'शुल्क')}</th></tr></thead><tbody>{all.map((s) => <tr key={s.id} className="border-b border-line transition-colors hover:bg-violet/10"><td className="py-5 pr-3"><Link className="link" to={`/services/${s.slug}`}>{s.title}</Link></td><td>{s.deliveryType === 'REPORT' ? t('Written', 'लिखित') : `${s.duration} ${t('min', 'मिनट')}`}</td><td className="text-right"><Price s={s} /></td></tr>)}</tbody></table>}</Load>
         {site.refundPolicy && <div className="mt-12"><h2 className="text-2xl">{t('Refunds', 'धनवापसी')}</h2><p className="mt-3 whitespace-pre-line text-haze">{site.refundPolicy}</p></div>}
@@ -88,7 +89,7 @@ export function Astrologers() {
   useSeo({ title: t('Our astrologers', 'हमारे ज्योतिषी') })
   return (
     <>
-      <PageHead kind="stars" title={t('Our astrologers', 'हमारे ज्योतिषी')} />
+      <PageHead art="nakshatra" title={t('Our astrologers', 'हमारे ज्योतिषी')} />
       <div className="wrap py-12"><Load q={q} empty={<Empty title={t('Profiles are being prepared', 'परिचय तैयार हो रहे हैं')}>{t('You can still book a consultation and we will arrange the time with you.', 'आप परामर्श बुक कर सकते हैं, समय हम आपसे तय करेंगे।')}<Button to="/services" className="mt-5">{t('See consultations', 'परामर्श देखें')}</Button></Empty>}>{(l) => l.map((a) => (
         <Lift as="article" key={a.id} className="grid items-center gap-8 border-b border-line py-12 md:grid-cols-[16rem_1fr] md:gap-14">
           {a.photoUrl ? <img src={a.photoUrl} alt={a.name} className="aspect-[4/5] w-full max-w-64 rounded-[1.6rem] border border-gold/40 object-cover" /> : <span className="grid aspect-[4/5] w-full max-w-64 place-items-center rounded-[1.6rem] border border-gold/40 bg-dusk font-display text-8xl text-gold" aria-hidden>{a.name[0]}</span>}
@@ -181,7 +182,7 @@ export function Booking() {
         {!user && <p className="text-haze">{t('You can book without an account. Sign in first if you want this booking in your dashboard.', 'बिना खाते के भी बुक कर सकते हैं। डैशबोर्ड में देखने के लिए पहले साइन इन करें।')}</p>}
       </form>
       <aside className="glass self-start p-7 lg:sticky lg:top-24">
-        <HouseMark service={s} className="mb-5 w-24 text-gold" /><p className="text-haze">{s.description}</p>
+        <Jewel name={stoneOf(s).art} eager sizes="200px" className="mx-auto -mt-2 mb-2 w-48" /><p className="text-haze">{s.description}</p>
         <div className="mt-6 flex gap-2"><input aria-label={t('Coupon code', 'कूपन कोड')} className="field uppercase" placeholder={t('Coupon', 'कूपन')} value={code} onChange={(x) => { setCode(x.target.value); setCoupon(null) }} /><Button kind="line" disabled={!code.trim()} busy={apply.isPending} onClick={() => apply.mutate()}>{t('Apply', 'लगाएँ')}</Button></div>
         <dl className="mt-5 space-y-1 border-t border-line pt-4">{[[t('Price', 'शुल्क'), rupees(s.price)], coupon && [t('Coupon', 'कूपन'), `−${rupees(coupon.discount)}`], [t('To pay', 'कुल'), rupees(coupon ? coupon.price : s.price)]].filter(Boolean).map(([a, b]) => <div key={a} className="flex justify-between last:mt-2 last:font-display last:text-2xl"><dt>{a}</dt><dd>{b}</dd></div>)}</dl>
         {site.bookingPolicy && <p className="mt-4 text-[.95rem] whitespace-pre-line text-haze">{site.bookingPolicy}</p>}

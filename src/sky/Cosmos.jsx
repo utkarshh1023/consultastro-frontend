@@ -6,6 +6,7 @@ import * as THREE from 'three'
 import { PLANETS, name as label } from '../lib/jyotish'
 import { grahas, lagna } from './positions'
 import { FIGURES, GLYPHS } from './zodiac'
+import goldMap from '../art/matcap.webp'
 
 const D = Math.PI / 180
 const at = (lon, r, y = 0) => [Math.cos(lon * D) * r, y, -Math.sin(lon * D) * r]
@@ -99,7 +100,7 @@ function Grahas({ date, story, lang, look, onPick, picked, small, still }) {
   const linkArray = useMemo(() => new Float32Array(pairs.length * 6), [pairs]), pulse = useMemo(() => new Float32Array(pairs.length * 3), [pairs])
   const v = useMemo(() => new THREE.Vector3(), [])
 
-  useFrame(({ clock }, dt) => {
+  useFrame(({ clock, camera, size }, dt) => {
     const p = story.current, map = smooth(0.4, 0.62, p), web = smooth(0.74, 0.94, p), step = still ? 1 : 1 - Math.exp(-Math.min(dt, 0.05) * 1.7)
     lon.current ??= now.map((g) => (still ? g.longitude : g.longitude - 70)) // the first view glides into place
     now.forEach((g, i) => {
@@ -114,10 +115,17 @@ function Grahas({ date, story, lang, look, onPick, picked, small, still }) {
       mats[i].uniforms.t.value = clock.elapsedTime
       mats[i].uniforms.amb.value = look.amb + map * 0.14
       mats[i].uniforms.hot.value += ((picked === g.name ? 1 : 0) - mats[i].uniforms.hot.value) * 0.15
-      if (tags.current[i]) { tags.current[i].material.opacity = 0.92; tags.current[i].position.y = size + 0.24 - map * 0.1; const tag = tags.current[i], h = 0.3 - map * 0.12; tag.scale.set(h * tag.userData.w, h, 1) }
+      if (tags.current[i]) { tags.current[i].position.y = size + 0.24 - map * 0.1; const tag = tags.current[i], h = 0.3 - map * 0.12; tag.scale.set(h * tag.userData.w, h, 1) }
     })
     groups.current[0]?.getWorldPosition(v) // the Sun lights the others until they are laid on the chart, then a lamp in front does
     mats.forEach((m) => m.uniforms.sun.value.copy(v).lerp(new THREE.Vector3(3, 5, 9), map))
+    // Names: the nearest graha keeps its name, and any other that would print over it, or over the headline, waits.
+    const placed = [], open = 1 - map
+    now.map((g, i) => { groups.current[i].getWorldPosition(v); const far = v.distanceTo(camera.position); v.project(camera); return { i, far, x: v.x * size.width * 0.5, y: v.y * size.height * 0.5, left: v.x } }).sort((a, b) => (picked === now[b.i].name) - (picked === now[a.i].name) || a.far - b.far).forEach((a) => {
+      const free = open < 0.5 || (placed.every((b) => Math.abs(a.x - b.x) > 84 || Math.abs(a.y - b.y) > 46) && (size.width < size.height || a.left > 0.02))
+      if (free) placed.push(a)
+      const m = tags.current[a.i]?.material; if (m) m.opacity += ((free ? 0.95 : 0) - m.opacity) * (still ? 1 : 0.12)
+    })
     if (links.current) {
       links.current.visible = beam.current.visible = web > 0.01
       if (web > 0.01) {
@@ -147,33 +155,53 @@ function Grahas({ date, story, lang, look, onPick, picked, small, still }) {
   )
 }
 
-const BARS = [[-1, 1, 1, 1], [1, 1, 1, -1], [1, -1, -1, -1], [-1, -1, -1, 1], [-1, 1, 1, -1], [-1, -1, 1, 1], [0, 1, 1, 0], [1, 0, 0, -1], [0, -1, -1, 0], [-1, 0, 0, 1]]
-/** The North Indian Kundli as a gold lattice, nested three deep like a yantra. It closes flat when the story turns it into a map. */
-function Lattice({ story, look, still }) {
-  const all = useRef(), layers = useRef([])
-  const mat = useMemo(() => new THREE.ShaderMaterial({
-    uniforms: { t: { value: 0 }, day: { value: look.day ? 1 : 0 } }, vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ mat4 m = modelMatrix*instanceMatrix; vec4 w = m*vec4(position,1.); vW = w.xyz; vN = normalize(mat3(m)*normal); vV = normalize(cameraPosition-w.xyz); gl_Position = projectionMatrix*viewMatrix*w; }',
-    fragmentShader: 'uniform float t; uniform float day; varying vec3 vN; varying vec3 vV; varying vec3 vW; void main(){ vec3 r = reflect(-vV, normalize(vN)); float s = .5+.5*sin(r.y*3.4+r.x*2.3+vW.x*.5+t*.35); vec3 c = mix(vec3(.30,.19,.07), vec3(.84,.70,.42), s); c = mix(c, vec3(1.,.95,.80), smoothstep(.86,1.,s)); gl_FragColor = vec4(mix(c, c*.8, day),1.); }',
-  }), [look])
-  useEffect(() => () => mat.dispose(), [mat])
-  const place = (mesh) => {
+/** Polished gold for the price of one texture lookup: a rendered gold ball, sampled by the direction a surface faces. */
+function useGold(options) {
+  const mat = useMemo(() => { const map = new THREE.TextureLoader().load(goldMap); map.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshMatcapMaterial({ matcap: map, color: new THREE.Color(1.75, 1.5, 1.12), toneMapped: false, ...options }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { mat.matcap.dispose(); mat.dispose() }, [mat])
+  return mat
+}
+const FRAME = [[-1, 1, 1, 1], [1, 1, 1, -1], [1, -1, -1, -1], [-1, -1, -1, 1]]
+const INNER = [[-1, 1, 1, -1], [-1, -1, 1, 1], [0, 1, 1, 0], [1, 0, 0, -1], [0, -1, -1, 0], [-1, 0, 0, 1]]
+const rails = (list) => (mesh) => {
+  if (!mesh) return
+  const o = new THREE.Object3D(), up = new THREE.Vector3(0, 1, 0)
+  list.forEach(([x1, y1, x2, y2], i) => { const a = new THREE.Vector3(x1, y1, 0).multiplyScalar(HALF), b = new THREE.Vector3(x2, y2, 0).multiplyScalar(HALF), d = b.clone().sub(a); o.position.copy(a).add(b).multiplyScalar(0.5); o.quaternion.setFromUnitVectors(up, d.clone().normalize()); o.scale.set(1, d.length(), 1); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix) })
+  mesh.instanceMatrix.needsUpdate = true
+}
+const drawFrame = rails(FRAME), drawInner = rails(INNER)
+const corners = (mesh) => { if (!mesh) return; const o = new THREE.Object3D(); [[-1, 1], [1, 1], [1, -1], [-1, -1], [0, 1], [1, 0], [0, -1], [-1, 0], [0, 0]].forEach(([x, y], i) => { o.position.set(x * HALF, y * HALF, 0); o.scale.setScalar(i < 4 ? 0.115 : 0.07); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix) }); mesh.instanceMatrix.needsUpdate = true }
+/** The North Indian Kundli in solid gold. It sways, never edge-on, and faces front when the story turns it into a map. */
+function Lattice({ story, still }) {
+  const all = useRef(), gold = useGold()
+  useFrame(({ clock }) => {
+    const flat = smooth(0.36, 0.6, story.current), t = still ? 0 : clock.elapsedTime
+    all.current.rotation.set((-0.1 + Math.sin(t * 0.23) * 0.09) * (1 - flat), (-0.5 + Math.sin(t * 0.17) * 0.34) * (1 - flat), 0)
+  })
+  return (
+    <group ref={all}>
+      <instancedMesh ref={drawFrame} args={[null, null, FRAME.length]} material={gold} frustumCulled={false}><cylinderGeometry args={[0.05, 0.05, 1, 14]} /></instancedMesh>
+      <instancedMesh ref={drawInner} args={[null, null, INNER.length]} material={gold} frustumCulled={false}><cylinderGeometry args={[0.024, 0.024, 1, 10]} /></instancedMesh>
+      <instancedMesh ref={corners} args={[null, null, 9]} material={gold} frustumCulled={false}><sphereGeometry args={[1, 20, 14]} /></instancedMesh>
+    </group>
+  )
+}
+
+/** The ecliptic as a gold ring of 108 divisions, four padas to each of the 27 nakshatras. */
+function Band({ story, small }) {
+  const gold = useGold({ transparent: true })
+  const ticks = (mesh) => {
     if (!mesh) return
-    const o = new THREE.Object3D(), up = new THREE.Vector3(0, 1, 0)
-    BARS.forEach(([x1, y1, x2, y2], i) => { const a = new THREE.Vector3(x1, y1, 0), b = new THREE.Vector3(x2, y2, 0), d = b.clone().sub(a); o.position.copy(a).add(b).multiplyScalar(0.5); o.quaternion.setFromUnitVectors(up, d.clone().normalize()); o.scale.set(1, d.length(), 1); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix) })
+    const o = new THREE.Object3D()
+    for (let i = 0; i < 108; i++) { const big = i % 9 === 0; o.position.set(...at((i * 10) / 3, ORB)); o.scale.set(big ? 0.03 : 0.013, big ? 0.6 : 0.2, big ? 0.03 : 0.013); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix) }
     mesh.instanceMatrix.needsUpdate = true
   }
-  useFrame(({ clock }) => {
-    const p = story.current, flat = smooth(0.36, 0.6, p), t = still ? 0.9 : clock.elapsedTime
-    mat.uniforms.t.value = t
-    const turn = t * 0.16 + 0.5
-    all.current.rotation.set(Math.sin(t * 0.21) * 0.16 * (1 - flat), Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - flat), 0)
-    layers.current.forEach((g, i) => { if (!g) return; const s = [1, 0.707, 0.5][i], a = [0, Math.PI / 4, Math.PI / 2][i]; g.rotation.set((i ? t * 0.22 * i : 0) * (1 - flat), 0, a * (1 - flat)); g.position.z = -i * 0.25 * (1 - flat); g.scale.setScalar(HALF * (s + (1 - s) * 0) * (i ? 1 - flat * 0.999 : 1)) })
-  })
-  return <group ref={all}>{[0, 1, 2].map((i) => <group key={i} ref={(g) => { layers.current[i] = g }}><instancedMesh ref={place} args={[null, null, BARS.length]} material={mat} frustumCulled={false}><cylinderGeometry args={[0.011 + i * 0.002, 0.011 + i * 0.002, 1, 8]} /></instancedMesh></group>)}</group>
+  useFrame(() => { gold.opacity = 1 - smooth(0.4, 0.6, story.current); gold.visible = gold.opacity > 0.01 })
+  return <group>{[0.32, -0.32].map((y) => <mesh key={y} material={gold} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[ORB, 0.026, small ? 6 : 8, small ? 120 : 220]} /></mesh>)}<instancedMesh ref={ticks} args={[null, null, 108]} material={gold} frustumCulled={false}><boxGeometry /></instancedMesh></group>
 }
 
 /** The celestial sphere: real zodiac stars and figures, the ecliptic band, and the twelve sign glyphs floating outside it. */
-function Sphere({ story, look, still }) {
+function Sphere({ story, look, still, small }) {
   const ref = useRef(), glyphs = useRef()
   const { stars, sizes, figures, grid } = useMemo(() => {
     const stars = [], sizes = [], figures = [], grid = []
@@ -183,23 +211,22 @@ function Sphere({ story, look, still }) {
     for (const la of [-60, -30, 30, 60]) arc((k) => at(k * 360, Math.cos(la * D) * ORB, Math.sin(la * D) * ORB), 96)
     return { stars: new Float32Array(stars), sizes: new Float32Array(sizes), figures: new Float32Array(figures), grid: new Float32Array(grid) }
   }, [])
-  const band = useMemo(() => { const l = []; const arc = (r, y) => { for (let i = 0; i < 180; i++) l.push(...at(i * 2, r, y), ...at(i * 2 + 2, r, y)) }; arc(ORB, 0.32); arc(ORB, -0.32); for (let i = 0; i < 108; i++) { const big = i % 9 === 0; l.push(...at((i * 10) / 3, ORB, big ? 0.32 : 0.12), ...at((i * 10) / 3, ORB, big ? -0.32 : -0.12)) } return new Float32Array(l) }, [])
   const starMat = useMemo(() => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: look.blend, uniforms: { t: { value: 0 }, o: { value: 1 }, c: { value: new THREE.Color().setStyle(look.star, THREE.LinearSRGBColorSpace) }, px: { value: Math.min(2, window.devicePixelRatio) } },
     vertexShader: 'attribute float size; uniform float px; uniform float t; varying float k; void main(){ vec4 m = modelViewMatrix*vec4(position,1.); k = .82+.18*sin(t*1.6+position.x*9.); gl_PointSize = size*px*(15./-m.z)*1.15; gl_Position = projectionMatrix*m; }',
     fragmentShader: 'uniform vec3 c; uniform float o; varying float k; void main(){ float d = length(gl_PointCoord-.5)*2.; float a = smoothstep(.34,.2,d) + pow(max(0.,1.-d),3.)*.55; gl_FragColor = vec4(c, a*o*k); }' }), [look])
   useEffect(() => () => starMat.dispose(), [starMat])
-  const fig = useRef(), gr = useRef(), bd = useRef()
-  useFrame(({ clock }) => {
-    const p = story.current, fade = 1 - smooth(0.42, 0.62, p) * 0.78, near = smooth(0.1, 0.3, p) * (1 - smooth(0.42, 0.6, p))
+  const fig = useRef(), gr = useRef(), v = useMemo(() => new THREE.Vector3(), [])
+  useFrame(({ clock, camera, size }) => {
+    const p = story.current, wide = size.width > size.height, fade = 1 - smooth(0.42, 0.62, p) * 0.78, near = smooth(0.1, 0.3, p) * (1 - smooth(0.42, 0.6, p))
     starMat.uniforms.t.value = clock.elapsedTime; starMat.uniforms.o.value = fade
-    fig.current.opacity = (look.day ? 0.6 : 0.5 + near * 0.45) * fade; gr.current.opacity = (look.day ? 0.13 : 0.085) * fade; bd.current.opacity = (0.55 + near * 0.2) * fade
-    glyphs.current.children.forEach((s, i) => { s.material.opacity = 0.9 * fade * (1 - smooth(0.4, 0.55, p)); if (!still) s.position.y = 0.95 + Math.sin(clock.elapsedTime * 0.7 + i * 1.7) * 0.12 })
+    fig.current.opacity = (look.day ? 0.6 : 0.5 + near * 0.45) * fade; gr.current.opacity = (look.day ? 0.13 : 0.085) * fade
+    glyphs.current.children.forEach((s, i) => { s.getWorldPosition(v).project(camera); s.material.opacity = 0.9 * fade * (1 - smooth(0.4, 0.55, p)) * (wide ? smooth(-0.02, 0.14, v.x) : 1); if (!still) s.position.y = 0.95 + Math.sin(clock.elapsedTime * 0.7 + i * 1.7) * 0.12 })
   })
   const line = (args, ref, color) => <lineSegments frustumCulled={false}><bufferGeometry><bufferAttribute attach="attributes-position" args={[args, 3]} /></bufferGeometry><lineBasicMaterial ref={ref} color={color} transparent opacity={0.4} blending={look.blend} depthWrite={false} toneMapped={false} /></lineSegments>
   return (
     <group ref={ref}>
       <points frustumCulled={false} material={starMat}><bufferGeometry><bufferAttribute attach="attributes-position" args={[stars, 3]} /><bufferAttribute attach="attributes-size" args={[sizes, 1]} /></bufferGeometry></points>
-      {line(figures, fig, look.figure)}{line(grid, gr, look.line)}{line(band, bd, look.line)}
+      {line(figures, fig, look.figure)}{line(grid, gr, look.line)}<Band story={story} small={small} />
       <group ref={glyphs}>{GLYPHS.map((d, i) => <Glyph key={i} d={d} color={look.glyph} position={at(i * 30 + 15, ORB + 0.35, 0.95)} />)}</group>
     </group>
   )
@@ -275,7 +302,7 @@ function Rig({ story, still, ready }) {
     if (shown.current !== key) { // keep the sphere clear of the words: right of them on wide screens, above them on phones
       shown.current = key
       if (tall) camera.setViewOffset(size.width, size.height, 0, size.height * 0.235, size.width, size.height)
-      else camera.setViewOffset(size.width, size.height, -size.width * (squat > 1 ? 0.25 : 0.215), 0, size.width, size.height)
+      else camera.setViewOffset(size.width, size.height, -size.width * (squat > 1 ? 0.265 : 0.24), 0, size.width, size.height)
     }
   })
   return null
@@ -298,8 +325,8 @@ export default function Cosmos({ date, lang, story, light, still, onPick, picked
         <Rig story={story} still={still} ready={onReady} />
         {!light && <><Nebula /><Field count={small ? 900 : 3200} from={45} to={85} size={small ? 0.34 : 0.27} color="#e9e6ff" look={look} drift={0.004} still={still} /><Horizon /></>}
         <Field count={small ? 90 : 320} from={3} to={13} size={0.035} color={look.dust} look={look} drift={0.02} still={still} />
-        <Sphere story={story} look={look} still={still} />
-        <Lattice story={story} look={look} still={still} />
+        <Sphere story={story} look={look} still={still} small={small} />
+        <Lattice story={story} still={still} />
         <Halo color={light ? '#ffd58a' : '#7a55ea'} scale={light ? 5 : 7} opacity={0.4} look={look} />
         <Grahas date={date} story={story} lang={lang} look={look} onPick={onPick} picked={picked} small={small} still={still} />
       </Canvas>

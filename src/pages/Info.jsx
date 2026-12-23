@@ -7,7 +7,7 @@ import { useApp, useSeo } from '../lib/app'
 import { useAstrologers } from '../lib/data'
 import { day } from '../lib/format'
 import { Area, Button, Empty, Input, Loading, PageHead } from '../ui/kit'
-import Astrolabe from '../ui/Astrolabe'
+import Jewel from '../ui/Jewel'
 import FaqList from '../ui/FaqList'
 import { Lift, Rise } from '../ui/motion'
 
@@ -43,8 +43,8 @@ export function Missing() {
   if (q.isPending) return <Loading />
   if (to?.startsWith('/')) return <Navigate to={to} replace />
   return (
-    <div className="relative -mt-18 grid min-h-[92svh] place-items-center overflow-hidden sky-well"><Astrolabe className="absolute top-1/2 left-1/2 size-[min(46rem,120vw)] -translate-x-1/2 -translate-y-1/2 opacity-60" />
-      <div className="wrap relative py-32 text-center"><Rise as="h1" text={t('We could not find that page', 'यह पेज नहीं मिला')} /><p className="mt-6 text-xl text-moon/85">{t('The address may have changed.', 'पता बदल गया होगा।')}</p><Button to="/" className="mt-9">{t('Go to the home page', 'मुखपृष्ठ पर जाएँ')}</Button></div></div>
+    <div className="relative -mt-18 grid min-h-[92svh] place-items-center overflow-hidden sky-well">
+      <div className="wrap relative py-28 text-center"><Jewel name="nakshatra" eager sizes="360px" className="drift mx-auto mb-4 w-[min(22rem,70vw)]" /><Rise as="h1" text={t('We could not find that page', 'यह पेज नहीं मिला')} /><p className="mt-6 text-xl text-moon/85">{t('The address may have changed.', 'पता बदल गया होगा।')}</p><Button to="/" className="mt-9">{t('Go to the home page', 'मुखपृष्ठ पर जाएँ')}</Button></div></div>
   )
 }
 
@@ -102,7 +102,7 @@ export function Topic({ id }) {
   useSeo({ title: t(...c.title), description: c.intro[0] })
   return (
     <>
-      <PageHead title={t(...c.title)} planet={{ career: '#8f9bd8', education: '#8fd3ae', finance: '#e9c46a' }[id]}>{t(...c.intro)}</PageHead>
+      <PageHead title={t(...c.title)} art={{ career: 'career', education: 'jupiter', finance: 'mercury' }[id]} glow={{ career: '#3a5af0', education: '#e8a92c', finance: '#1fae6a' }[id]}>{t(...c.intro)}</PageHead>
       <div className="wrap grid gap-14 py-14 lg:grid-cols-[1.4fr_1fr]">
         <div><h2 className="text-2xl">{t('Where an astrologer looks', 'ज्योतिषी कहाँ देखते हैं')}</h2><dl className="mt-8 grid gap-5 sm:grid-cols-2">{c.look.map(([a, b, ah, bh], i) => <Lift key={a} i={i} className="panel p-7"><dt className="font-display text-2xl">{t(a, ah)}</dt><dd className="mt-2 text-haze">{t(b, bh)}</dd></Lift>)}</dl></div>
         <div className="glass space-y-4 self-start p-8 lg:sticky lg:top-24"><h2 className="text-2xl">{t('Try it on your own chart', 'अपनी कुंडली में देखें')}</h2><p className="text-haze">{t('Calculate your chart free, ask the AI, or talk it through with a person.', 'निःशुल्क कुंडली बनाएँ, AI से पूछें या ज्योतिषी से बात करें।')}</p><div className="flex flex-col items-start gap-3"><Button to="/kundli">{t('Generate Kundli', 'कुंडली बनाएँ')}</Button><Button kind="line" to="/ai-astrology">{t('Ask the AI', 'AI से पूछें')}</Button><Button kind="line" to="/services">{t('Book a consultation', 'परामर्श बुक करें')}</Button></div></div>

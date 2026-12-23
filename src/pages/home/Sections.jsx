@@ -7,10 +7,11 @@ import { ownerHere, useApp } from '../../lib/app'
 import { useAstrologers, useServices } from '../../lib/data'
 import { HI } from '../../lib/home'
 import { NAKSHATRAS, SIGNS, name } from '../../lib/jyotish'
-import KundliChart from '../../kundli/KundliChart'
 import { ArticleCard, ServiceCard } from '../../ui/cards'
 import FaqList from '../../ui/FaqList'
-import { Button, cx } from '../../ui/kit'
+import Jewel from '../../ui/Jewel'
+import MoonFace from '../../ui/MoonFace'
+import { Button, Dial, cx } from '../../ui/kit'
 import { Counter, Lift, Magnet, Rise, Tilt } from '../../ui/motion'
 import Slider from '../../ui/Slider'
 import Explore from './Explore'
@@ -25,19 +26,6 @@ function OwnerNote({ title, to, children }) {
 }
 const Head = ({ title, text, link }) => <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-4"><div><Rise text={title} className="max-w-3xl" />{text && <p className="mt-4 max-w-xl text-lg text-haze">{text}</p>}</div>{link && <Link to={link[0]} className="link">{link[1]}</Link>}</div>
 
-/** The Moon as lit tonight; `apart` is its angle ahead of the Sun. */
-function MoonFace({ apart, label }) {
-  const k = Math.cos((apart * Math.PI) / 180), waxing = apart < 180
-  const lit = `M50 6 A44 44 0 0 ${waxing ? 1 : 0} 50 94 A${Math.abs(k) * 44} 44 0 0 ${(k > 0) === waxing ? 0 : 1} 50 6Z`
-  return (
-    <svg viewBox="0 0 100 100" className="w-full max-w-56 drop-shadow-[0_0_38px_rgb(228_230_243/.28)]" role="img" aria-label={label}>
-      <defs><radialGradient id="moon" cx=".4" cy=".35" r=".8"><stop offset="0" stopColor="#fffdf4" /><stop offset=".7" stopColor="#d9d6e4" /><stop offset="1" stopColor="#9e9ab8" /></radialGradient><clipPath id="lit"><path d={lit} /></clipPath></defs>
-      <circle cx="50" cy="50" r="44" fill="#1a1b42" stroke="#3b3c72" strokeWidth=".6" />
-      <g clipPath="url(#lit)"><circle cx="50" cy="50" r="44" fill="url(#moon)" />{[[38, 34, 9], [58, 30, 6], [62, 52, 10], [36, 62, 7], [52, 74, 5], [28, 48, 4], [70, 70, 4]].map(([x, y, r]) => <circle key={`${x}${y}`} cx={x} cy={y} r={r} fill="#8d89a8" opacity=".28" />)}</g>
-    </svg>
-  )
-}
-
 function Today() {
   const { t, lang } = useApp()
   const [sky, setSky] = useState(null)
@@ -45,8 +33,8 @@ function Today() {
     let on = true
     const load = () => import('../../sky/positions').then((m) => {
       if (!on) return
-      const now = new Date(), asc = m.lagna(now, 28.6139, 77.209)
-      setSky({ now, p: m.panchang(now), lagna: Math.floor(asc / 30), planets: m.grahas(now).map((g) => ({ name: g.name, sign: Math.floor(g.longitude / 30), degree: g.longitude % 30 })) })
+      const now = new Date()
+      setSky({ now, p: m.panchang(now) })
     })
     load()
     const timer = setInterval(load, 60_000)
@@ -55,16 +43,16 @@ function Today() {
   const p = sky?.p
   const pair = (x) => t(x[0], x[1])
   return (
-    <section className="relative overflow-hidden py-24 md:py-36">
-      <div className="wrap grid min-h-[30rem] items-center gap-12 lg:grid-cols-[13rem_1fr_minmax(0,25rem)]">
+    <section className="relative overflow-hidden py-16 md:py-24">
+      <div className="wrap grid min-h-[34rem] items-center gap-12 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-20">
         {sky && <>
-          <MoonFace apart={p.apart} label={t(`The Moon now, ${pair(p.tithi)}`, `आज का चंद्र, ${pair(p.tithi)}`)} />
+          <div className="relative mx-auto w-full max-w-[36rem] lg:-ml-24 lg:w-[calc(100%+6rem)] lg:max-w-none"><Dial className="absolute -inset-[4%] text-gold/45" /><MoonFace className="relative w-full p-[9%]" apart={p.apart} label={t(`The Moon now, ${pair(p.tithi)}`, `आज का चंद्र, ${pair(p.tithi)}`)} /></div>
           <div>
             <h2>{t('Today’s panchang', 'आज का पंचांग')}</h2>
             <p className="mt-2 text-haze">{sky.now.toLocaleString(lang === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })} IST</p>
-            <dl className="mt-7">{[[t('Tithi', 'तिथि'), `${p.waxing ? t('Shukla', 'शुक्ल') : t('Krishna', 'कृष्ण')} ${pair(p.tithi)}`], [t('Nakshatra', 'नक्षत्र'), `${name(NAKSHATRAS[p.nakshatra], lang)}, ${t('pada', 'चरण')} ${p.pada}`], [t('Yoga', 'योग'), pair(p.yoga)], [t('Moon in', 'चंद्र राशि'), name(SIGNS[p.moonSign], lang)], [t('Sun in', 'सूर्य राशि'), name(SIGNS[p.sunSign], lang)]].map(([a, b]) => <div key={a} className="flex items-baseline justify-between gap-6 border-b border-line py-3"><dt className="text-haze">{a}</dt><dd className="font-display text-xl">{b}</dd></div>)}</dl>
+            <dl className="mt-7">{[[t('Tithi', 'तिथि'), `${p.waxing ? t('Shukla', 'शुक्ल') : t('Krishna', 'कृष्ण')} ${pair(p.tithi)}`], [t('Nakshatra', 'नक्षत्र'), `${name(NAKSHATRAS[p.nakshatra], lang)}, ${t('pada', 'चरण')} ${p.pada}`], [t('Yoga', 'योग'), pair(p.yoga)], [t('Moon in', 'चंद्र राशि'), name(SIGNS[p.moonSign], lang)], [t('Sun in', 'सूर्य राशि'), name(SIGNS[p.sunSign], lang)]].map(([a, b]) => <div key={a} className="flex items-baseline justify-between gap-6 border-b border-line py-3"><dt className="text-haze">{a}</dt><dd className="font-display text-2xl">{b}</dd></div>)}</dl>
+            <p className="mt-7"><Link className="link" to="/kundli">{t('See where the Moon stood when you were born', 'अपने जन्म के समय का चंद्र देखें')}</Link></p>
           </div>
-          <figure className="glass p-4"><KundliChart style="north" lagna={sky.lagna} planets={sky.planets} lang={lang} title={t('Chart of this moment for New Delhi', 'नई दिल्ली की इस क्षण की कुंडली')} /><figcaption className="mt-3 text-haze">{t('The Kundli of anyone born in New Delhi this minute.', 'इस मिनट नई दिल्ली में जन्मे व्यक्ति की कुंडली।')} <Link className="link" to="/kundli">{t('Make yours', 'अपनी बनाएँ')}</Link></figcaption></figure>
         </>}
       </div>
     </section>
@@ -98,7 +86,7 @@ function Astrologer({ title }) {
   return (
     <section className="py-24 md:py-32"><div className="wrap grid items-center gap-14 lg:grid-cols-[minmax(0,26rem)_1fr] lg:gap-24">
       <Lift><Tilt max={7} className="mx-auto max-w-sm rounded-[2rem]"><div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] border border-gold/50 bg-dusk shadow-(--lift)">
-        {a.photoUrl ? <img src={a.photoUrl} alt={a.name} loading="lazy" className="size-full object-cover" /> : <span className="grid size-full place-items-center bg-[radial-gradient(circle_at_50%_40%,color-mix(in_srgb,var(--color-violet)_70%,transparent),transparent_70%)] font-display text-[9rem] text-gold" aria-hidden>{a.name[0]}</span>}
+        {a.photoUrl ? <img src={a.photoUrl} alt={a.name} loading="lazy" className="size-full object-cover" /> : <span className="case grid size-full place-items-center" aria-hidden><Jewel name="navaratna" sizes="380px" className="w-[94%]" /></span>}
         <svg viewBox="0 0 400 500" className="absolute inset-3 text-gold/60" fill="none" stroke="currentColor" preserveAspectRatio="none" aria-hidden><path d="M0 40V0H40M360 0H400V40M400 460V500H360M40 500H0V460" strokeWidth="2" /></svg>
       </div></Tilt></Lift>
       <div><p className="text-lg text-haze">{title}</p><Rise text={a.name} className="mt-2 !text-[clamp(2.6rem,6vw,5rem)]" />

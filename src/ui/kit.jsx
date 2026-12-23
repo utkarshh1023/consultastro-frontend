@@ -3,7 +3,7 @@ import { useEffect, useId, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { Loader2, X } from 'lucide-react'
 import { message } from '../lib/api'
-import Astrolabe from './Astrolabe'
+import Jewel from './Jewel'
 import { Rise } from './motion'
 
 export const cx = (...a) => a.filter(Boolean).join(' ')
@@ -86,12 +86,21 @@ export function Status({ value, children }) {
   return <span className={cx('inline-block rounded-full px-3 text-[.95rem] whitespace-nowrap', t === 'leaf' ? 'bg-leaf/15 text-leaf' : t === 'rose' ? 'bg-rose/15 text-rose' : 'bg-gold/15 text-gold')}>{children || (value || '').toLowerCase().replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase())}</span>
 }
 
-/** The top of every inner page: a slowly turning astrolabe in real perspective, lit by the graha the page belongs to. */
-export function PageHead({ title, planet, kind, children }) {
+/** The top of every inner page: one piece from the jeweller's bench, standing for what the page is about. */
+export function PageHead({ title, art = 'navaratna', glow, children }) {
   return (
-    <div className="relative -mt-18 overflow-hidden border-b border-line sky-page">
-      <Astrolabe planet={planet} kind={kind} className="absolute top-1/2 -right-32 size-[34rem] -translate-y-1/2 opacity-90 max-lg:opacity-40 md:-right-10 lg:right-[4vw] lg:size-[40rem]" />
-      <div className="wrap relative flex min-h-[23rem] flex-col justify-end pt-34 pb-14 md:min-h-[29rem] md:pb-20"><Rise as="h1" text={title} className="max-w-4xl" />{children && <div className="mt-5 max-w-2xl text-xl text-moon/85">{children}</div>}</div>
+    <div className="relative -mt-18 overflow-hidden border-b border-line sky-page" style={{ '--glow': glow }}>
+      <Dial className="absolute top-1/2 right-[calc(max(0px,(100vw-80rem)/2)-7rem)] w-[44rem] -translate-y-1/2 text-gold/25 max-lg:hidden" />
+      <div className="wrap relative grid items-end gap-x-10 pt-28 pb-12 md:min-h-[30rem] md:pb-18 lg:grid-cols-[1fr_27rem] lg:items-center lg:pb-14">
+        <Jewel name={art} eager sizes="(min-width: 64rem) 432px, 190px" className="drift mb-5 w-44 max-lg:-ml-3 md:w-56 lg:order-2 lg:mb-0 lg:w-full" />
+        <div><Rise as="h1" text={title} className="max-w-3xl" />{children && <div className="mt-5 max-w-2xl text-xl text-moon/85">{children}</div>}</div>
+      </div>
     </div>
   )
+}
+
+/** The 27 nakshatras in four padas each: the 108 divisions of the ecliptic, drawn as the edge of an instrument. */
+export function Dial({ className }) {
+  const at = (deg, r) => { const a = (deg * Math.PI) / 180; return [300 + Math.cos(a) * r, 300 + Math.sin(a) * r] }
+  return <svg viewBox="0 0 600 600" className={cx('pointer-events-none', className)} fill="none" stroke="currentColor" aria-hidden>{[298, 270, 262].map((r) => <circle key={r} cx="300" cy="300" r={r} />)}{Array.from({ length: 108 }, (_, i) => { const [x1, y1] = at((i * 10) / 3, 270), [x2, y2] = at((i * 10) / 3, i % 4 ? 279 : 298); return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} /> })}</svg>
 }

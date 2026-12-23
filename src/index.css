@@ -80,8 +80,8 @@ html:not(.light) body::before { content: ""; position: fixed; inset: 0; z-index:
 .sky-hero { background: radial-gradient(90% 80% at 72% 44%, #251a5e 0%, #10112c 46%, #080a14 78%); }
 .sky-well { background: radial-gradient(circle at 50% 50%, #251a5e, #0b0d1f 55%, #080a14 80%); }
 .sky-veil { background: linear-gradient(to top, rgb(8 10 20 / .94) 12%, rgb(8 10 20 / .5) 46%, transparent 66%); }
-.sky-page { background: radial-gradient(60% 120% at 82% 10%, #2a1c69 0%, transparent 62%), radial-gradient(50% 100% at 8% 100%, #13204a 0%, transparent 70%), #080a14; }
-@media (min-width: 64rem) { .sky-veil { background: linear-gradient(to right, rgb(8 10 20 / .82), rgb(8 10 20 / .3) 42%, transparent 62%); } }
+.sky-page { background: radial-gradient(48% 90% at 78% 46%, color-mix(in srgb, var(--glow, #6d45d9) 42%, transparent), transparent 100%), radial-gradient(50% 100% at 8% 100%, #13204a 0%, transparent 70%), #080a14; }
+@media (min-width: 64rem) { .sky-veil { background: linear-gradient(to right, rgb(8 10 20 / .97) 24%, rgb(8 10 20 / .84) 42%, transparent 60%); } }
 .sky-foot { background: linear-gradient(to bottom, transparent, var(--color-night)); }
 
 /* Reveals. A word rises out of its own line; a card comes up out of the page. Both start visible if scripts never run. */
@@ -103,15 +103,9 @@ html:not(.light) body::before { content: ""; position: fixed; inset: 0; z-index:
 .tilt .near { transform: translateZ(46px); }
 .tilt .mid { transform: translateZ(24px); }
 
-/* Astrolabe behind page titles: real 3D rings, no WebGL */
-.astrolabe { perspective: 1400px; }
-.astrolabe > div { transform-style: preserve-3d; animation: sway 26s ease-in-out infinite alternate; }
-.astrolabe .ring { position: absolute; inset: var(--in, 0); border-radius: 50%; transform-style: preserve-3d; }
-.astrolabe .turn { position: absolute; inset: 0; transform-style: preserve-3d; animation: turn var(--t, 90s) linear infinite; }
-.astrolabe > .upright { animation-name: sway-up; }
-@keyframes sway-up { from { transform: rotateX(8deg) rotateY(-38deg) scale(.86); } to { transform: rotateX(-6deg) rotateY(34deg) scale(.86); } }
-@keyframes sway { from { transform: rotateX(58deg) rotateZ(-14deg); } to { transform: rotateX(66deg) rotateZ(16deg); } }
-@keyframes turn { to { transform: rotate(360deg); } }
+/* A jeweller's case: dark velvet with one lamp, in the colour of the stone it holds. */
+.case { background: radial-gradient(75% 55% at 50% 30%, color-mix(in srgb, var(--glow, #6d45d9) 34%, transparent), transparent 100%), linear-gradient(#141a36, #0a0d1c); }
+.jewel { height: auto; filter: drop-shadow(0 26px 22px rgb(0 0 0 / .5)); user-select: none; }
 
 /* The edge of a world at sunrise, for the closing section */
 .limb { isolation: isolate; background: radial-gradient(70% 60% at 50% 78%, rgb(109 69 217 / .3), transparent); }
@@ -120,9 +114,6 @@ html:not(.light) body::before { content: ""; position: fixed; inset: 0; z-index:
 
 .flow { stroke-dasharray: 5 9; animation: flow 1.6s linear infinite; }
 @keyframes flow { to { stroke-dashoffset: -28; } }
-.draw { stroke-dasharray: 1; stroke-dashoffset: 1; }
-.on .draw { animation: draw 1.8s var(--ease-out) forwards; animation-delay: calc(var(--i, 0) * 110ms); }
-@keyframes draw { to { stroke-dashoffset: 0; } }
 .drift { animation: drift 9s ease-in-out infinite alternate; }
 @keyframes drift { from { transform: translateY(-7px); } to { transform: translateY(9px); } }
 
@@ -138,7 +129,6 @@ html:not(.light) body::before { content: ""; position: fixed; inset: 0; z-index:
   --chart-bg: #ffffff; --chart-line: #a8701c; --chart-lagna: #fdeccb; --chart-hover: #e2e8f9; --chart-faint: #5b6088; --chart-picked: #161a45;
   --graha-Sun: #b45309; --graha-Moon: #525a80; --graha-Mars: #b8321c; --graha-Mercury: #17734b; --graha-Jupiter: #8a6100; --graha-Venus: #b02a6b; --graha-Saturn: #3547a8; --graha-Rahu: #6a3fb5; --graha-Ketu: #7d5038;
 }
-.light { --art: 55%; }
 .light .btn-main { box-shadow: 0 12px 28px -14px rgb(90 53 196 / .8); }
 .light .btn-main:hover:not(:disabled) { background: #4a29a8; }
 .light .btn-gold { background: #1f1b5e; color: #fff; box-shadow: 0 12px 28px -14px rgb(31 27 94 / .8); }
@@ -152,8 +142,10 @@ html:not(.light) body::before { content: ""; position: fixed; inset: 0; z-index:
 @media (max-width: 63.99rem) { .light .sky-hero { background: radial-gradient(90% 34% at 50% 30%, #ffe9bf 0%, #ffdccb 40%, transparent 100%), linear-gradient(#cfe0fb, #f5f6fc 70%); } }
 .light .sky-well { background: radial-gradient(circle at 50% 50%, #fff1d3, #f6dfe0 38%, #d6e2fb 78%); }
 .light .sky-veil { background: linear-gradient(to top, rgb(245 246 252 / .94) 12%, rgb(245 246 252 / .5) 46%, transparent 66%); }
-@media (min-width: 64rem) { .light .sky-veil { background: linear-gradient(to right, rgb(245 246 252 / .82), rgb(245 246 252 / .3) 42%, transparent 62%); } }
-.light .sky-page { background: radial-gradient(60% 120% at 82% 10%, #ffe2bd 0%, transparent 62%), radial-gradient(50% 100% at 8% 100%, #d3ddfa 0%, transparent 70%), #f5f6fc; }
+@media (min-width: 64rem) { .light .sky-veil { background: linear-gradient(to right, rgb(245 246 252 / .97) 24%, rgb(245 246 252 / .84) 42%, transparent 60%); } }
+.light .case { background: radial-gradient(75% 55% at 50% 30%, color-mix(in srgb, var(--glow, #6d45d9) 17%, transparent), transparent 100%), linear-gradient(#ffffff, #f1f3fc); }
+.light .jewel { filter: drop-shadow(0 24px 20px rgb(38 32 90 / .3)); }
+.light .sky-page { background: radial-gradient(48% 90% at 78% 46%, color-mix(in srgb, var(--glow, #e9b765) 22%, transparent), transparent 100%), radial-gradient(50% 100% at 8% 100%, #d3ddfa 0%, transparent 70%), #f5f6fc; }
 .light .limb { background: radial-gradient(70% 60% at 50% 78%, #ffdfc2, transparent); }
 .light .limb::before { background: radial-gradient(circle at 50% 0, #fff6e6, #f5f6fc 16%); box-shadow: 0 0 0 1.5px #ffb978, 0 -12px 90px 14px rgb(255 176 110 / .55), 0 -40px 200px 40px rgb(214 200 255 / .6); }
 .light .limb::after { mix-blend-mode: normal; background: radial-gradient(50% 50%, #fff9e8, rgb(255 224 160 / .7) 16%, rgb(255 206 150 / .25) 40%, transparent 70%); }

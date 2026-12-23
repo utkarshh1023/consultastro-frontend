@@ -3,15 +3,14 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
 import { login, message, post } from '../lib/api'
 import { useApp, useSeo } from '../lib/app'
-import Sky from '../sky/Sky'
-import Astrolabe from '../ui/Astrolabe'
-import { Button, Input, Loading } from '../ui/kit'
+import Jewel from '../ui/Jewel'
+import { Button, Dial, Input, Loading } from '../ui/kit'
 import { Logo, ThemeButton } from '../ui/Layout'
 
-const Shell = ({ title, children }) => <div className="relative -mt-18 grid min-h-[92svh] place-items-center overflow-hidden sky-well"><Astrolabe className="absolute top-1/2 left-1/2 size-[min(52rem,140vw)] -translate-x-1/2 -translate-y-1/2 opacity-45" /><div className="glass relative mx-5 mt-28 mb-14 w-[min(29rem,100%-2.500rem)] p-8 md:p-10"><h1 className="mb-8 !text-4xl">{title}</h1>{children}</div></div>
+const Shell = ({ title, children }) => <div className="relative -mt-18 grid min-h-[92svh] place-items-center overflow-hidden sky-well"><div className="relative grid w-full max-w-6xl items-center justify-items-center gap-6 px-5 pt-28 pb-14 lg:grid-cols-2 lg:gap-16"><Jewel name="navaratna" eager sizes="(min-width: 64rem) 540px, 1px" className="drift w-full max-w-[34rem] max-lg:hidden" /><div className="glass w-full max-w-[29rem] p-8 md:p-10"><h1 className="mb-8 !text-4xl">{title}</h1>{children}</div></div></div>
 
 export function Login({ admin }) {
-  const { t, enter, user, lang } = useApp()
+  const { t, enter, user } = useApp()
   const go = useNavigate(), from = useLocation().state?.from || (admin ? '/admin' : '/dashboard')
   const [f, setF] = useState({ email: '', password: '', code: '' })
   useSeo({ title: admin ? t('Admin login', 'एडमिन लॉगिन') : t('Sign in', 'साइन इन'), noindex: true })
@@ -36,7 +35,7 @@ export function Login({ admin }) {
           {!admin && <p className="mt-6 border-t border-line pt-5 text-haze">{t('Running the site?', 'साइट के मालिक हैं?')} <Link className="link" to="/admin/login">{t('Admin login', 'एडमिन लॉगिन')}</Link></p>}
         </div>
       </div>
-      <div className="relative hidden overflow-hidden border-l border-line sky-well lg:block"><div className="absolute inset-0"><Sky mode={admin ? 'houses' : 'planets'} lang={lang} onSelect={() => {}} /></div></div>
+      <div className="relative hidden place-items-center overflow-hidden border-l border-line sky-well lg:grid"><Dial className="absolute w-[min(56rem,130%)] text-gold/25" /><Jewel name={admin ? 'kundli' : 'navaratna'} eager sizes="560px" className="drift relative w-[min(35rem,82%)]" /></div>
     </div>
   )
 }

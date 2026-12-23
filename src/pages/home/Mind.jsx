@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '../../lib/app'
 import { HOUSES, NAKSHATRAS, PLANETS, SIGNS, name } from '../../lib/jyotish'
 import KundliChart from '../../kundli/KundliChart'
+import Jewel, { STONE } from '../../ui/Jewel'
 import { Button, cx } from '../../ui/kit'
 import { Lift, Rise, calm } from '../../ui/motion'
 
@@ -55,7 +56,7 @@ export default function Mind({ title, text }) {
               </svg>
             </Lift>
             <Lift i={2} className="grid gap-4 [perspective:900px]" aria-live={hands ? 'polite' : 'off'}>
-              <div key={pick} className="glass p-6"><h3 className="!text-3xl" style={{ color: PLANETS[pick].tint }}>{name(PLANETS[pick], lang)}</h3><p className="mt-2 text-lg">{t(`${name(SIGNS[g.sign], lang)} ${Math.floor(g.degree)}°, ${NAKSHATRAS[g.star].en}`, `${SIGNS[g.sign].hi} ${Math.floor(g.degree)}°, ${NAKSHATRAS[g.star].hi}`)}{g.state === 0 ? t(', exalted', ', उच्च') : g.state === 1 ? t(', debilitated', ', नीच') : ''}</p><p className="mt-1 text-haze">{t(PLANETS[pick].note, PLANETS[pick].noteHi)}</p></div>
+              <div key={pick} className="case relative overflow-hidden rounded-[1.4rem] border border-line p-6 pr-32 shadow-(--lift)" style={{ '--glow': STONE[pick][1] }}><Jewel name={STONE[pick][0]} sizes="140px" className="page absolute -top-3 -right-5 w-36" /><h3 className="!text-3xl" style={{ color: PLANETS[pick].tint }}>{name(PLANETS[pick], lang)}</h3><p className="mt-2 text-lg">{t(`${name(SIGNS[g.sign], lang)} ${Math.floor(g.degree)}°, ${NAKSHATRAS[g.star].en}`, `${SIGNS[g.sign].hi} ${Math.floor(g.degree)}°, ${NAKSHATRAS[g.star].hi}`)}{g.state === 0 ? t(', exalted', ', उच्च') : g.state === 1 ? t(', debilitated', ', नीच') : ''}</p><p className="mt-1 text-haze">{t(PLANETS[pick].note, PLANETS[pick].noteHi)}</p></div>
               <div className="glass p-6"><p className="text-haze">{t(`Stands in house ${g.house + 1}`, `भाव ${g.house + 1} में स्थित`)}</p><p className="text-lg">{near(g.house)}</p>{g.rules.length > 0 && <><p className="mt-3 text-haze">{t(`Rules house ${g.rules.map((h) => h + 1).join(' and ')}`, `भाव ${g.rules.map((h) => h + 1).join(' और ')} का स्वामी`)}</p><p>{g.rules.map(near).join('. ')}</p></>}</div>
               <p className="text-haze">{t('These are the facts the AI is handed. The meaning it gives them follows tradition, not proof.', 'AI को यही तथ्य दिए जाते हैं। अर्थ परंपरा के अनुसार हैं, प्रमाण नहीं।')}</p>
               <Button to="/ai-astrology" className="justify-self-start">{t('Ask about your own chart', 'अपनी कुंडली पर पूछें')}</Button>
